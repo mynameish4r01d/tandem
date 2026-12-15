@@ -1,0 +1,50 @@
+name = "untangle-api"
+main = "index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+# Sites allowed to use this API, comma-separated (no trailing slash).
+# localhost / 127.0.0.1 are always allowed for testing with Live Server.
+# Replace with your GitHub Pages address, e.g. "https://yourname.github.io"
+ALLOWED_ORIGINS = "https://mynameish4r01d.github.io"
+
+# Only people signed in to this Firebase project (auth.js in the app) can use the API.
+FIREBASE_PROJECT = "tangee-app-2dcb"
+
+# Minutes of speech a day, counting both what people say and what Tandem says. Starts over at midnight in Manila.
+VOICE_MINUTES_PER_PERSON = "120"
+# VOICE_MINUTES_TOTAL = "1200" # optional: a cap for everyone together. Left out, there is none.
+
+# How much each account can keep, mostly files shared in chats. Cloudflare's free plan has 5 GB for everyone together.
+STORAGE_MB_PER_PERSON = "100"
+
+# Tandem's voice (ElevenLabs). Both models must support Filipino ("fil").
+ELEVEN_MODEL = "eleven_multilingual_v2" # the Listen buttons
+ELEVEN_FAST_MODEL = "eleven_flash_v2_5" # spoken replies in the chat
+# Voice used when the app doesn't name one. Empty = the first voice on the account.
+ELEVEN_VOICE = "cgSgspJ2msm6clMCkdW9" # Jessica (same as DEFAULT_VOICE in app.js)
+
+# The API keys are NOT here. Set them once with:
+#   npx wrangler secret put OPENAI_KEY
+#   npx wrangler secret put CLAUDE_KEY
+#   npx wrangler secret put ELEVENLABS_KEY
+
+# Counts the voice minutes (VoiceMeter in index.js). SQLite ones work on Cloudflare's free plan.
+[[durable_objects.bindings]]
+name = "METER"
+class_name = "VoiceMeter"
+
+# Each person's saved chats, calendar and to-dos (UserStore in index.js), one private store per account.
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "UserStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["VoiceMeter"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["UserStore"]

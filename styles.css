@@ -1,0 +1,2980 @@
+/* Tandem v2 · Mono
+   Monochrome plus one accent the student picks: urgency is shown by filling the box with it.
+   Boxes only for things you tap or type in. Everything else is plain rows with a divider. */
+:root {
+    --bg: #faf8f5;
+    --card: #ffffff;
+    --ink: #111111;
+    --accent: #0071fc; /* filled boxes and the mascot; the student picks it (paintMascot in app.js) */
+    --on-accent: #ffffff; /* text and icons on --accent */
+    --ink2: #6b6660;
+    --ink3: #77726b; /* never lighter, for contrast */
+    --line: #e4e0da;
+    --soft: #efedea;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --m: clamp(20px, 7.7vw, 34px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+    --page: #e9e4de; /* around the app on a wide screen */
+    --barline: #ece8e2;
+    --track: #d8d4ce; /* switches that are off */
+    --segon: #ffffff;
+    --ring: #e9e7e3; /* around the record button */
+    --ring2: #d8d6d2;
+    --warn: #9b2c1f;
+    color-scheme: light;
+}
+/* Dark mode (a switch in Profile). Use these names instead of plain colors so both modes work. */
+[data-theme='dark'] {
+    --bg: #161412;
+    --card: #242120;
+    --ink: #f4f1ec;
+    --ink2: #b0aaa2;
+    --ink3: #9d968e;
+    --line: #3a3531;
+    --soft: #332f2c;
+    --page: #0b0a09;
+    --barline: #3a3531;
+    --track: #4d4742;
+    --segon: #56504a;
+    --ring: #2a2624;
+    --ring2: #3d3834;
+    --warn: #ff9b8a;
+    color-scheme: dark;
+}
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+    margin: 0;
+    height: 100%;
+    background: var(--page);
+}
+body {
+    font-family: var(--sans);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+}
+button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+}
+input,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+#app {
+    --panel: min(320px, 84%); /* how wide the chat menu is, and how far it pushes the page */
+    position: relative;
+    max-width: 440px;
+    height: 100%;
+    margin: 0 auto;
+    background: var(--bg);
+    overflow: hidden;
+}
+@media (min-width: 500px) {
+    #app {
+        height: min(956px, 100vh);
+        top: 50%;
+        transform: translateY(-50%);
+        border-radius: 28px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    }
+}
+.screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+}
+.scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: calc(18px + var(--safe-t)) var(--m) 28px;
+}
+/* keep content clear of the floating tab bar */
+.screen:has(> .tabbar) > .scroll {
+    padding-bottom: calc(124px + var(--safe-b));
+}
+.screen.ask > .scroll {
+    padding-bottom: calc(202px + var(--files, 0px) + var(--quote, 0px) + var(--pop, 0px) + var(--safe-b)); /* the input and tab bar float over the chat */
+}
+.scroll::-webkit-scrollbar {
+    display: none;
+}
+
+/* type */
+h1,
+h2,
+h3 {
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.02em;
+}
+.display {
+    font-size: 30px;
+    line-height: 1.15;
+}
+h1 {
+    font-size: 28px;
+    line-height: 1.15;
+}
+h2 {
+    font-size: 22px;
+    line-height: 1.2;
+}
+.sub {
+    color: var(--ink2);
+    font-size: 15px;
+    margin: 6px 0 0;
+}
+.label {
+    font-size: 14px;
+    color: var(--ink2);
+    font-weight: 500;
+    margin: 28px 0 2px;
+}
+.muted {
+    color: var(--ink2);
+}
+.small {
+    font-size: 13px;
+}
+.tiny {
+    font-size: 12px;
+    color: var(--ink3);
+}
+.row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.between {
+    justify-content: space-between;
+}
+.grow {
+    flex: 1;
+    min-width: 0;
+}
+
+/* top bar */
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    margin-bottom: 10px;
+}
+/* Tab pages: sit the page lower on the screen */
+.topbar.page {
+    margin-top: 16px;
+    margin-bottom: 32px;
+}
+/* room for the round Tandem above a started chat */
+.topbar.page.under {
+    margin-bottom: 64px;
+}
+.topbar.head {
+    align-items: flex-start;
+    margin-bottom: 4px;
+}
+.topbar > .iconbtn:first-child,
+.topbar .row > .iconbtn:first-child {
+    margin-left: -11px;
+}
+.toptitle {
+    font-weight: 600;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.iconbtn {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    display: grid;
+    place-items: center;
+    flex: none;
+}
+.iconbtn:active {
+    background: var(--soft);
+}
+.avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: var(--soft);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    flex: none;
+}
+.avatar svg.i {
+    width: 20px;
+    height: 20px;
+}
+.avatar.big {
+    width: 64px;
+    height: 64px;
+    border-radius: 32px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 26px;
+    font-weight: 600;
+}
+svg.i {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+}
+/* The live Tandem (tandem-mascot.js fills these in) */
+.tg-mascot {
+    display: block;
+    flex: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.tg-mascot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.tg-skin {
+    fill: var(--tg-skin, var(--accent));
+}
+.tg-eye {
+    fill: var(--tg-eye, #fff);
+}
+/* marks around a big Tandem: thinking dots, "?", "z z" and cheering rays */
+.tg-mark {
+    fill: var(--tg-skin, var(--accent));
+    font-family: var(--sans);
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 0.25s;
+}
+.tg-rays {
+    fill: none;
+    stroke: var(--tg-skin, var(--accent));
+    stroke-width: 13;
+    stroke-linecap: round;
+}
+[data-mood='thinking'] .tg-dots,
+[data-mood='confused'] .tg-what,
+[data-mood='sleepy'] .tg-zzz,
+[data-mood='celebrate'] .tg-rays {
+    opacity: 1;
+}
+[data-mood='thinking'] .tg-dots circle {
+    animation: bl 1.2s infinite;
+}
+[data-mood='thinking'] .tg-dots circle:nth-child(2) {
+    animation-delay: 0.2s;
+}
+[data-mood='thinking'] .tg-dots circle:nth-child(3) {
+    animation-delay: 0.4s;
+}
+[data-mood='sleepy'] .tg-zzz text {
+    animation: tgdoze 3.8s ease-in-out infinite;
+}
+[data-mood='sleepy'] .tg-zzz text:nth-child(2) {
+    animation-delay: 0.6s;
+}
+@keyframes tgdoze {
+    50% {
+        opacity: 0.25;
+        transform: translateY(-10px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tg-mark * {
+        animation: none !important;
+    }
+}
+/* he'd vanish on a slide in his own color */
+.recap.dark .tg-mascot {
+    --tg-skin: var(--on-accent);
+    --tg-eye: var(--accent);
+}
+.tap {
+    transition: transform 0.08s;
+}
+.tap:active {
+    transform: scale(0.98);
+}
+
+/* plain rows */
+.li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+}
+.li .t {
+    display: block;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.li .s {
+    display: block;
+    font-size: 13px;
+    color: var(--ink2);
+    margin-top: 2px;
+    line-height: 1.35;
+}
+.li > svg.i {
+    width: 20px;
+    height: 20px;
+}
+.li svg.chev {
+    width: 18px;
+    height: 18px;
+    color: var(--ink3);
+}
+
+/* buttons */
+.btn {
+    height: 54px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.btn.soft{
+    background: var(--soft);
+    color: var(--ink);
+}
+.btn.mid {
+    height: 40px;
+    font-size: 14px;
+    border-radius: 10px;
+}
+.btn.sm {
+    height: 40px;
+    font-size: 14px;
+    border-radius: 10px;
+    width: auto;
+    padding: 0 16px;
+}
+.btn:active {
+    opacity: 0.85;
+}
+.link {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+}
+.textbtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 16px 0;
+    font-weight: 600;
+}
+.textbtn svg.i {
+    width: 20px;
+    height: 20px;
+}
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 15px;
+    background: var(--soft);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.chip svg.i {
+    width: 15px;
+    height: 15px;
+}
+.chip.line {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 19px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    font-size: 14px;
+    font-weight: 500;
+}
+.tag {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--ink);
+    flex: none;
+    white-space: nowrap;
+}
+.tag.soft {
+    background: var(--soft);
+}
+
+/* floating tab bar */
+.tabbar {
+    position: absolute;
+    left: 50%;
+    bottom: calc(24px + var(--safe-b));
+    transform: translateX(-50%);
+    width: min(372px, calc(100% - 32px));
+    height: 72px;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--barline);
+    border-radius: 36px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    z-index: 20;
+    touch-action: none; /* so a drag moves the pill, not the page */
+    user-select: none;
+    -webkit-user-select: none;
+}
+.tab {
+    flex: 1;
+    height: 56px;
+    border-radius: 28px;
+    display: grid;
+    place-items: center;
+    color: var(--ink);
+    position: relative;
+    z-index: 1;
+    transition: transform 0.12s;
+}
+.tab:active {
+    transform: scale(0.9);
+}
+/* while dragging along the bar */
+.tabbar.drag .tab {
+    transform: none;
+}
+.tabbar.drag .tab.near {
+    transform: scale(1.12);
+}
+.tabbar.drag .tabpill {
+    transition: none;
+}
+/* the soft-gray pill behind the selected tab; slides between tabs */
+.tabpill {
+    position: absolute;
+    left: 8px;
+    top: 7px;
+    width: calc((100% - 16px) / 5);
+    height: 56px;
+    border-radius: 28px;
+    background: var(--soft);
+    transform: translateX(calc(var(--to) * 100%));
+    transition: transform 0.25s cubic-bezier(0.3, 0.9, 0.3, 1);
+    animation: pillmove 0.32s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+@keyframes pillmove {
+    from {
+        transform: translateX(calc(var(--from) * 100%));
+    }
+}
+
+/* screen transitions: the old screen swipes off while the new one swipes in.
+   The tab bar itself stays put. */
+.anim-fwd:not(:has(> .tabbar)),
+.anim-fwd:has(> .tabbar) > :not(.tabbar) {
+    animation: inright 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.anim-back:not(:has(> .tabbar)),
+.anim-back:has(> .tabbar) > :not(.tabbar) {
+    animation: inleft 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.leaving {
+    pointer-events: none;
+}
+.screen:has(> .tabbar) ~ .leaving > .tabbar {
+    visibility: hidden;
+}
+.leave-fwd {
+    animation: outleft 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.leave-back {
+    animation: outright 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.anim-fade > :not(.tabbar) {
+    animation: fadein 0.3s ease-out;
+}
+@keyframes inright {
+    from {
+        transform: translateX(100%);
+    }
+}
+@keyframes inleft {
+    from {
+        transform: translateX(-100%);
+    }
+}
+@keyframes outleft {
+    to {
+        transform: translateX(-100%);
+    }
+}
+@keyframes outright {
+    to {
+        transform: translateX(100%);
+    }
+}
+@keyframes fadeup {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+@keyframes fadein {
+    from {
+        opacity: 0;
+    }
+}
+.tab svg.i {
+    width: 24px;
+    height: 24px;
+}
+
+/* B1 home */
+.scroll.home {
+    display: flex;
+    flex-direction: column;
+}
+.datebox {
+    width: 52px;
+    height: 52px;
+    flex: none;
+    border-radius: 12px;
+    background: var(--soft);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.05;
+}
+.datebox span {
+    font-size: 12px;
+    font-weight: 500;
+}
+.datebox b {
+    font-size: 20px;
+    font-weight: 600;
+}
+.datebox.inv {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.recwrap {
+    /* centered in the space between the heading (and Coming up) and the tab bar */
+    margin: auto 0;
+    padding-top: 32px;
+    text-align: center;
+}
+.recbig {
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: var(--ring);
+    display: grid;
+    place-items: center;
+    margin: 0 auto 18px;
+    position: relative;
+    isolation: isolate;
+}
+/* soft ripple spreading out from behind the button */
+.recbig::before,
+.recbig::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--ring);
+    z-index: -1;
+    animation: ripple 2.4s ease-out infinite;
+}
+.recbig::after {
+    animation-delay: 1.2s;
+}
+@keyframes ripple {
+    from {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+    to {
+        transform: scale(1.3);
+        opacity: 0;
+    }
+}
+.recbig > span {
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--on-accent);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 0 22px var(--ring2);
+    transition: transform 0.1s;
+    animation: breathe 2.4s ease-in-out infinite;
+}
+/* middle ring swells and settles in time with the ripple */
+@keyframes breathe {
+    50% {
+        box-shadow: 0 0 0 28px var(--ring2);
+    }
+}
+.recbig:active > span {
+    transform: scale(0.96);
+}
+.recbig svg.i {
+    width: 44px;
+    height: 44px;
+    stroke-width: 1.8;
+}
+.rectitle {
+    font-weight: 600;
+    font-size: 17px;
+    margin: 0;
+}
+
+/* B2 recording */
+.recscreen {
+    display: flex;
+    flex-direction: column;
+}
+.recmid {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    /* extra space below pulls the mascot, timer and waveform up to the visual center */
+    padding-bottom: 96px;
+}
+#recMascot {
+    transition: transform 0.08s linear, opacity 0.2s;
+}
+#recMascot.paused {
+    opacity: 0.45;
+}
+.timer {
+    font-size: 36px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin: 20px 0 8px;
+    font-variant-numeric: tabular-nums;
+}
+canvas#wave {
+    display: block;
+    width: min(320px, 100%);
+    height: 60px;
+    margin: 6px auto 14px;
+}
+.live {
+    min-height: 72px;
+    max-width: 340px;
+    font-size: 16px;
+    color: var(--ink2);
+}
+.recctl {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 36px;
+    margin-bottom: 48px;
+}
+.pausebtn {
+    justify-self: end;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--soft);
+    display: grid;
+    place-items: center;
+}
+.stopbtn {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: grid;
+    place-items: center;
+}
+.stopbtn i {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--on-accent);
+    display: block;
+}
+
+/* processing */
+.procscreen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.procmascot {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+.steps {
+    margin: 28px 0;
+}
+.step {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    color: var(--ink3);
+}
+.step.on {
+    color: var(--ink);
+}
+.step.done {
+    color: var(--ink2);
+}
+@keyframes sp {
+    to {
+        transform: rotate(360deg);
+    }
+}
+.check {
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    background: var(--accent);
+    color: var(--on-accent);
+    display: grid;
+    place-items: center;
+    flex: none;
+}
+.check svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.4;
+}
+
+ul.notes {
+    margin: 16px 0 0;
+    padding-left: 20px;
+}
+ul.notes li {
+    margin: 8px 0;
+}
+.quote {
+    border-left: 2px solid var(--ink);
+    padding: 2px 0 2px 12px;
+    color: var(--ink2);
+    font-style: italic;
+    font-size: 14px;
+    margin-top: 8px;
+}
+details.tx summary {
+    list-style: none;
+    color: var(--ink2);
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 18px;
+}
+details.tx summary::-webkit-details-marker {
+    display: none;
+}
+details.tx p {
+    font-size: 14px;
+    color: var(--ink2);
+    background: var(--soft);
+    border-radius: 12px;
+    padding: 12px;
+    margin: 8px 0 0;
+}
+.act {
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+}
+.act:active {
+    background: var(--soft);
+}
+.act svg.i {
+    width: 20px;
+    height: 20px;
+}
+textarea.edit {
+    width: 100%;
+    min-height: 160px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    background: var(--card);
+    resize: vertical;
+}
+input.field {
+    width: 100%;
+    height: 48px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 0 14px;
+    background: var(--card);
+}
+
+/* Login */
+.login .scroll {
+    padding-bottom: calc(16px + var(--safe-b));
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+}
+.login .scroll > * {
+    flex: none;
+}
+/* The form stays at the bottom. Tandem sits in the middle of the space above it: the gap over him
+   is taller than the one under his words by about the height of those words. */
+.login .scroll > .meet {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 24px;
+}
+.login .meet::before {
+    content: '';
+    flex: 1 1 80px;
+}
+.login .meet::after {
+    content: '';
+    flex: 1 1 0;
+}
+.login .meet .tg-mascot {
+    width: clamp(110px, 18vh, 155px) !important; /* smaller on short phones */
+    height: auto !important;
+    aspect-ratio: 1;
+    margin: 0 auto 12px;
+}
+.login .meet.small::before {
+    flex-basis: 0; /* sign up has more boxes, so no room to spare */
+}
+.login .meet.small .tg-mascot {
+    width: clamp(100px, 15vh, 130px) !important;
+}
+.login .google {
+    align-self: center;
+    width: auto;
+    height: 44px;
+    padding: 0 16px;
+    background: none;
+    color: var(--ink2);
+    font-size: 14px;
+    font-weight: 500;
+}
+.login .google svg {
+    width: 16px;
+    height: 16px;
+}
+.login .or {
+    margin: 6px 0 0;
+}
+.login form {
+    display: grid;
+    gap: 14px;
+    text-align: left;
+}
+.login label {
+    font-size: 14px;
+    font-weight: 500;
+}
+.login label .field {
+    margin-top: 6px;
+    font-size: 16px; /* smaller makes iPhones zoom in */
+    font-weight: 400;
+}
+.login .forgot {
+    justify-self: end;
+    margin: -10px 0 28px;
+    padding: 8px 0;
+}
+.login .err {
+    margin: 0;
+}
+.login .btn:disabled {
+    opacity: 0.5;
+}
+.login .textbtn {
+    padding: 12px 0;
+    font-size: 14px;
+}
+
+/* B3a sheet */
+.overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(17, 17, 17, 0.4);
+    z-index: 40;
+    display: flex;
+    align-items: flex-end;
+    animation: fd 0.2s;
+}
+.sheet {
+    width: 100%;
+    background: var(--card);
+    border-radius: 24px 24px 0 0;
+    padding: 10px var(--m) calc(20px + var(--safe-b));
+    max-height: 88%;
+    overflow: auto;
+    animation: up 0.25s ease-out;
+}
+.grab {
+    display: block;
+    width: 40px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--track);
+    margin: 0 auto 16px;
+}
+.sheet-h {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 22px;
+}
+@keyframes up {
+    from {
+        transform: translateY(100%);
+    }
+}
+@keyframes fd {
+    from {
+        opacity: 0;
+    }
+}
+
+
+/* B9 calendar */
+.monthrow {
+    margin-top: 20px;
+}
+.monthrow b {
+    font-size: 19px;
+    font-weight: 600;
+}
+.week {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    margin: 8px 0 4px;
+}
+.day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0 6px;
+    border-radius: 14px;
+    font-size: 13px;
+    color: var(--ink2);
+}
+.day b {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+}
+.day.today > span:first-child {
+    color: var(--ink);
+    font-weight: 600;
+}
+.day.sel {
+    background: var(--accent);
+}
+.day.sel,
+.day.sel b,
+.day.sel > span:first-child {
+    color: var(--on-accent);
+}
+.day .dots {
+    height: 6px;
+    display: flex;
+    align-items: center;
+}
+.day .dots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--accent);
+}
+.day.sel .dots i {
+    background: var(--on-accent);
+}
+
+/* to-dos */
+.addrow {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0 4px;
+}
+.todo {
+    gap: 12px;
+    padding: 10px 0;
+}
+.tick {
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    border: 2px solid var(--ink3);
+    display: grid;
+    place-items: center;
+    flex: none;
+    color: var(--on-accent);
+}
+.tick svg.i {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.6;
+}
+.todo.done .tick {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+.todo .t {
+    font-weight: 500;
+}
+.todo.done .t {
+    color: var(--ink3);
+    text-decoration: line-through;
+}
+.todo .src {
+    max-width: 100%;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.todo .rm {
+    width: 36px;
+    height: 36px;
+    margin-right: -8px;
+    color: var(--ink3);
+}
+.todo .rm svg.i {
+    width: 16px;
+    height: 16px;
+}
+.donelist summary {
+    cursor: pointer;
+}
+
+/* B6 ask */
+.askdock {
+    padding: 8px var(--m) calc(16px + var(--safe-b));
+    background: var(--bg);
+}
+.screen:has(> .tabbar) .askdock {
+    padding-bottom: calc(110px + var(--safe-b));
+}
+/* in the chat, messages fade out as they scroll behind the input */
+.screen.ask > .askdock {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 10;
+    padding-top: 36px;
+    background: linear-gradient(transparent, var(--bg) 72px);
+    pointer-events: none;
+}
+.screen.ask .askbox {
+    pointer-events: auto;
+}
+.askbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 56px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--card);
+}
+.askbox input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: none;
+    background: none;
+}
+.askbox .plus {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    color: var(--ink2);
+}
+/* images and files: waiting above the input, and on sent messages */
+.askfiles,
+.qfiles {
+    display: flex;
+    gap: 8px;
+}
+.askfiles:not(:empty) {
+    margin: 0 calc(-1 * var(--m)) 2px;
+    padding: 8px var(--m);
+    overflow-x: auto;
+    pointer-events: auto;
+}
+.screen.ask:has(.askfiles:not(:empty)) {
+    --files: 82px;
+}
+.screen.ask:has(.quotebar) {
+    --quote: 68px;
+}
+/* replying to a message */
+.quotebar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 60px;
+    margin-bottom: 8px;
+    padding: 0 4px 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    font-size: 13px;
+    pointer-events: auto;
+}
+.quotebar .grow {
+    text-align: left;
+}
+.quotebar b,
+.quotebar span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.quotebar b {
+    font-weight: 600;
+}
+.quotebar span,
+.quotebar svg.i {
+    flex: none;
+    color: var(--ink2);
+}
+.quoted {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 80%;
+    min-height: 32px;
+    margin: 18px 4px 0 auto;
+    color: var(--ink2);
+    font-size: 13px;
+    text-align: left;
+}
+.quoted svg.i {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+.quoted span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.quoted + .msg-q,
+.quoted + .qfiles {
+    margin-top: 2px;
+}
+.msg-a.flash {
+    border-radius: 12px;
+    animation: msgflash 1.6s ease-out;
+}
+@keyframes msgflash {
+    0%,
+    40% {
+        background: var(--soft);
+        box-shadow: 0 0 0 10px var(--soft);
+    }
+}
+.qfiles {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-top: 18px;
+}
+.qfiles + .msg-q {
+    margin-top: 8px;
+}
+.ftile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    max-width: 220px;
+    height: 64px;
+    padding: 0 16px 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+    font-size: 14px;
+    font-weight: 500;
+}
+.ftile span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ftile svg.i {
+    flex: none;
+}
+.ftile.pic {
+    padding: 0;
+}
+.ftile img {
+    display: block;
+    width: 64px;
+    height: 62px;
+    border-radius: 13px;
+    object-fit: cover;
+}
+.qfiles .ftile.pic {
+    height: auto;
+}
+.qfiles .ftile img {
+    width: auto;
+    max-width: 200px;
+    height: auto;
+    max-height: 200px;
+}
+/* 24px dot with a bigger tap area */
+.ftile button {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg);
+}
+.ftile button::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+}
+.ftile button svg.i {
+    width: 13px;
+    height: 13px;
+    stroke-width: 2.4;
+}
+.mic {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: var(--accent);
+    color: var(--on-accent);
+    display: grid;
+    place-items: center;
+    flex: none;
+}
+.mic svg.i {
+    width: 20px;
+    height: 20px;
+}
+.mic.rec {
+    animation: pulse 1s infinite;
+}
+/* Voice mode and the mic share a pill (askBtnState and showCall in app.js): quiet until it's in use, filled
+   with the accent during voice mode, and one round send button when there's something to send */
+.voicepill {
+    display: flex;
+    flex: none;
+    height: 44px;
+    border-radius: 22px;
+    background: var(--soft);
+    color: var(--ink);
+}
+.voicepill button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: none;
+    color: inherit;
+}
+.voicepill svg.i {
+    width: 20px;
+    height: 20px;
+}
+/* not out yet */
+.voicepill .soon svg.i {
+    opacity: 0.45;
+}
+/* the divider */
+.voicepill #askMic::before {
+    content: '';
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 0;
+    width: 1px;
+    background: currentColor;
+    opacity: 0.25;
+}
+.voicepill #askMic {
+    position: relative;
+}
+.voicepill #askMic.rec,
+.voicepill.oncall,
+.voicepill.sends {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.voicepill.sends #askLive,
+.voicepill.sends #askMic::before,
+.voicepill #askMic.rec::before {
+    display: none;
+}
+.voicepill.oncall #askLive {
+    width: 52px;
+    font-size: 14px;
+    font-weight: 600;
+}
+.voicepill.oncall.hears:not(.muted) {
+    animation: pulse 1.6s infinite;
+}
+/* hints too long for the input (showHint in app.js) */
+.asknote {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 8px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: var(--soft);
+    color: var(--ink);
+    font-size: 13px;
+    text-align: center;
+    pointer-events: auto;
+}
+.asknote:empty {
+    display: none;
+}
+@keyframes pulse {
+    50% {
+        box-shadow: 0 0 0 8px var(--soft);
+    }
+}
+.msg-q {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-radius: 18px;
+    padding: 10px 16px;
+    max-width: 80%;
+    overflow-wrap: anywhere;
+    width: fit-content;
+    margin: 18px 0 0 auto;
+}
+.msg-a {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 18px;
+}
+/* chat history: round menu button and the panel it opens */
+.burger {
+    position: absolute;
+    top: calc(40px + var(--safe-t));
+    left: var(--m);
+    z-index: 16; /* above the chat's fading header */
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--card);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+.chatpanel {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+}
+.chatpanel .shade {
+    position: absolute;
+    inset: 0;
+    background: rgba(17, 17, 17, 0.4);
+    animation: fadein 0.34s ease-in-out;
+}
+.chatpanel aside {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--panel);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: calc(28px + var(--safe-t)) 16px 0;
+    background: var(--bg);
+    animation: inleft 0.34s ease-in-out;
+}
+[data-theme='dark'] .chatpanel aside {
+    background: var(--card); /* stands out from the dimmed page */
+}
+.chatpanel.still .shade,
+.chatpanel.still aside {
+    animation: none;
+}
+.chatpanel.closing {
+    pointer-events: none;
+}
+.chatpanel.closing .shade {
+    animation: none;
+    opacity: 0;
+    transition: opacity 0.34s ease-in-out;
+}
+.chatpanel.closing aside {
+    animation: panelout 0.34s ease-in-out forwards;
+}
+/* the page behind it slides right to make room, and back when it closes */
+.screen:has(~ .chatpanel.closing) {
+    animation: pageback 0.34s ease-in-out;
+}
+.screen:has(~ .chatpanel:not(.closing)) {
+    transform: translateX(var(--panel));
+    animation: pageover 0.34s ease-in-out;
+}
+.screen:has(~ .chatpanel.still:not(.closing)) {
+    animation: none;
+}
+@keyframes pageover {
+    from {
+        transform: none;
+    }
+}
+@keyframes pageback {
+    from {
+        transform: translateX(var(--panel));
+    }
+}
+/* going to another page from the menu: both slide off together (swipeOut() in app.js) */
+.leaving:has(> .chatpanel) {
+    transform: translateX(var(--panel));
+}
+.leaving > .chatpanel {
+    transform: translateX(calc(-1 * var(--panel)));
+}
+.leaving > .chatpanel .shade {
+    display: none;
+}
+.screen:has(~ .leaving > .chatpanel) {
+    z-index: 1; /* the new page covers them; they have further to go in the same time */
+    background: var(--bg);
+}
+@keyframes panelout {
+    to {
+        transform: translateX(-100%);
+    }
+}
+.newchat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    min-height: 46px;
+    padding: 0 8px;
+    border-radius: 12px;
+    font-size: 15px;
+    text-align: left;
+}
+.newchat:hover {
+    background: var(--soft);
+}
+.newchat svg.i {
+    width: 20px;
+    height: 20px;
+}
+.chatpanel .iconbtn {
+    color: var(--ink2);
+}
+.chatpanel h2 {
+    padding-left: 8px;
+}
+.chatlist {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 0 20px;
+}
+/* new chat, new channel and Customize, always in reach under the list */
+.chatfoot {
+    flex: none;
+    margin: -12px -16px 0;
+    padding: 8px 16px calc(12px + var(--safe-b));
+    border-top: 1px solid var(--line);
+}
+.chatlist .label,
+.chatlist > p {
+    margin: 16px 8px 4px;
+}
+.chatrow {
+    display: flex;
+    align-items: center;
+    font-size: 15px;
+    border-radius: 12px;
+}
+.chatrow.on {
+    background: var(--soft);
+}
+.chatrow .grow {
+    min-width: 0;
+    min-height: 46px;
+    padding: 0 8px;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.chatrow .del {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    color: var(--ink3);
+}
+.chatrow .del svg.i {
+    width: 20px;
+    height: 20px;
+}
+.chatrow .inchannel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.inchannel svg.i {
+    width: 20px;
+    height: 20px;
+}
+.chatpanel h2.grow {
+    min-width: 0;
+    padding-left: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.chatlist .newchat,
+.chatfoot .newchat {
+    width: 100%;
+}
+/* channels, set apart from the everyday chats under them */
+.channelbox {
+    margin: 4px 0 8px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--soft); /* darker than the menu, in both modes */
+}
+[data-theme='dark'] .channelbox {
+    background: var(--bg);
+}
+.channelbox .label {
+    margin: 8px 8px 2px;
+    color: var(--ink2);
+}
+.channelbox .chatrow.on {
+    background: var(--line);
+}
+/* hold and drag to put channels in another order */
+.channelbox .grip {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+.channelbox:has(.dragging) .chatrow:not(.dragging) {
+    transition: transform 0.16s ease-out;
+}
+.channelbox .chatrow.dragging {
+    position: relative;
+    z-index: 1;
+    background: var(--line);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.dragging .grip {
+    cursor: grabbing;
+}
+.inchannel span,
+.channelpill span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* which model answers and how hard it thinks, across from the menu button */
+.tunepill {
+    position: absolute;
+    top: calc(40px + var(--safe-t));
+    right: var(--m);
+    z-index: 16;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-width: clamp(88px, 24.8vw, 98px); /* the same length for every choice, and clear of Tandem in the middle */
+    height: 44px;
+    padding: 0 clamp(8px, 2.6vw, 11px) 0 16px;
+    border-radius: 22px;
+    background: var(--card);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    text-align: left;
+}
+.tunetext b,
+.tunetext span {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 16px;
+}
+.tunetext span {
+    color: var(--ink2);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 13px;
+}
+.tunepill svg.chev {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    transform: rotate(90deg);
+}
+.ddhead {
+    padding: 8px 10px 4px;
+    color: var(--ink2);
+    font-size: 13px;
+    font-weight: 500;
+}
+[role='listbox'] + .ddhead {
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+}
+/* the open chat's channel, under the model and effort */
+.channelpill {
+    position: absolute;
+    top: calc(92px + var(--safe-t));
+    right: var(--m);
+    z-index: 16;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(50% - var(--m) - 54px); /* stays clear of Tandem in the middle */
+    height: 36px;
+    padding: 0 14px 0 12px;
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    font-size: 13px;
+    font-weight: 600;
+}
+.channelpill::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0; /* a 44px tap area */
+}
+.channelpill svg.i {
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+.chatrow.memory .grow {
+    padding: 10px 8px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+}
+.picks legend {
+    padding: 0 0 6px;
+    font-size: 14px;
+    font-weight: 500;
+}
+.itemform label.pick:not(.set) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    cursor: pointer;
+}
+.pick input {
+    position: absolute;
+    opacity: 0;
+}
+.pick svg.i {
+    width: 18px;
+    height: 18px;
+}
+.pick:has(:checked) {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.pick:has(:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+/* round Tandem + name at the top of the chat, shown after scrolling */
+.chathead {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 15;
+    display: flex;
+    justify-content: center;
+    padding: calc(28px + var(--safe-t)) 0 28px;
+    background: linear-gradient(var(--bg) 55%, transparent);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity 0.2s,
+        visibility 0.2s;
+}
+.chathead.on {
+    opacity: 1;
+    visibility: visible;
+}
+.chathead button {
+    display: grid;
+    justify-items: center;
+    pointer-events: auto;
+    transform: translateY(-12px) scale(0.85);
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.chathead.on button {
+    transform: none;
+}
+.chatface {
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: var(--soft);
+    background: color-mix(in srgb, var(--accent) 20%, var(--card));
+    position: relative;
+    z-index: 1;
+}
+.chatface .tg-mascot {
+    pointer-events: none;
+}
+.chatname {
+    margin-top: -7px;
+    padding: 7px 14px 5px;
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+/* Tandem greets from the center until the chat starts */
+#chat:has(.hero) {
+    display: flex;
+    flex-direction: column;
+}
+#msgs:has(.hero) {
+    flex: 1;
+    display: grid;
+    place-items: center;
+}
+.hero {
+    display: grid;
+    justify-items: center;
+    gap: 40px;
+    max-width: 320px;
+    text-align: center;
+    text-wrap: balance;
+    animation: fadein 0.3s;
+}
+@media (max-height: 740px) {
+    .hero .mascot {
+        width: 110px !important;
+        height: 110px !important;
+    }
+}
+/* Tandem's words and the buttons under them; boxes he makes stay full width */
+.msg-a .atext,
+.msg-a .arow {
+    max-width: 80%;
+}
+.atext {
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+/* something Tandem wrote for the student to use */
+.outcard {
+    margin: 12px 0 4px;
+    padding: 6px 16px 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+}
+.outcard .row {
+    min-height: 44px;
+    gap: 12px;
+    font-size: 14px;
+}
+.outcard .link {
+    flex: none;
+    min-height: 44px;
+}
+.outtext {
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+/* a record from a connected app */
+.reccard {
+    margin: 12px 0 4px;
+    padding: 14px 16px 12px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    overflow-wrap: anywhere;
+}
+.rechead {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 12px;
+}
+.rechead b {
+    display: block;
+    font-size: 17px;
+    line-height: 1.3;
+}
+.reccard .s {
+    font-size: 13px;
+    color: var(--ink2);
+}
+.rectag {
+    flex: none;
+    max-width: 45%;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--soft);
+    font-size: 13px;
+    font-weight: 600;
+}
+.reccard dl {
+    margin: 0;
+}
+.recrow {
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+}
+.recrow dt {
+    font-size: 13px;
+    color: var(--ink2);
+}
+.recrow dd {
+    margin: 1px 0 0;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    user-select: text;
+}
+.reccard details.tx summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    border-top: 1px solid var(--line);
+}
+.reccard a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.reccard .reclink {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    border-top: 1px solid var(--line);
+    font-weight: 600;
+}
+.reccard > .s {
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+}
+/* pop-up above the input when Tandem asks a question */
+#askPop {
+    display: flow-root; /* so its measured height includes the margin */
+}
+.askpop {
+    display: flex;
+    flex-direction: column;
+    max-height: 46vh;
+    margin-bottom: 10px;
+    padding: 6px 14px 14px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--card);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    pointer-events: auto;
+    animation: popup 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes popup {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+}
+.askpop .row {
+    flex: none;
+    align-items: flex-start;
+    margin-right: -8px;
+}
+.askpop b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    padding: 11px 0 8px 2px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.askpop .iconbtn {
+    flex: none;
+    color: var(--ink2);
+}
+.askopts {
+    display: grid;
+    gap: 6px;
+    min-height: 0;
+    overflow-y: auto;
+}
+.askopt {
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: var(--soft);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: left;
+    transition: transform 0.12s;
+}
+.askopt:active {
+    transform: scale(0.98);
+}
+.askother {
+    display: flex;
+    align-items: center;
+    flex: none;
+    height: 46px;
+    margin-top: 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+.askother:focus-within {
+    border-color: var(--ink);
+}
+.askother input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0 0 0 13px;
+    border: 0;
+    outline: none;
+    background: none;
+}
+.askother button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    color: var(--ink2);
+}
+.askother svg.i {
+    width: 19px;
+    height: 19px;
+}
+.arow {
+    display: flex;
+    margin: 2px 0 0 -13px; /* the first icon lines up with the text */
+}
+.copybtn,
+.spk,
+.replybtn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--ink3);
+}
+.copybtn svg.i,
+.spk svg.i,
+.replybtn svg.i {
+    width: 18px;
+    height: 18px;
+}
+/* which model wrote it */
+.arow .brain {
+    align-self: center;
+    margin-left: 6px;
+    color: var(--ink3);
+    font-size: 12px;
+}
+/* what Tandem changed in the calendar or to-dos */
+.didcard {
+    max-width: 420px;
+    margin: 10px 0 2px;
+    padding: 2px 14px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+}
+.didcard .row {
+    min-height: 56px;
+}
+.didcard .row + .row {
+    border-top: 1px solid var(--line);
+}
+.didcard .grow {
+    padding: 9px 0;
+    text-align: left;
+}
+.didcard .t,
+.didcard .s,
+.todotext .t,
+.todotext .s,
+.skill .t,
+.skill .s {
+    display: block;
+}
+.didcard .t {
+    font-weight: 600;
+}
+.didcard .s,
+.skill .s {
+    font-size: 13px;
+    color: var(--ink2);
+}
+.didcard svg.i {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+.didcard .link {
+    flex: none;
+    min-height: 44px;
+}
+.undone .t {
+    color: var(--ink3);
+    text-decoration: line-through;
+}
+.todotext,
+.skill {
+    text-align: left;
+}
+/* add or edit an event, to-do or connector */
+.itemform label:not(.set) {
+    display: block;
+    margin-top: 14px;
+    font-size: 14px;
+    font-weight: 500;
+}
+.itemform .field {
+    margin-top: 6px;
+    font-weight: 400;
+}
+.itemform .two,
+.quiet .two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.itemform .btn {
+    margin-top: 20px;
+}
+.itemform .err {
+    margin-top: 14px;
+}
+.itemform [type='checkbox'] {
+    width: 24px;
+    height: 24px;
+    accent-color: var(--accent);
+}
+.typing {
+    padding-top: 8px;
+}
+.typing span {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    background: var(--ink3);
+    margin-right: 4px;
+    animation: bl 1s infinite;
+}
+.typing span:nth-child(2) {
+    animation-delay: 0.15s;
+}
+.typing span:nth-child(3) {
+    animation-delay: 0.3s;
+}
+@keyframes bl {
+    50% {
+        opacity: 0.2;
+    }
+}
+
+/* email draft card (it's something you type in, so it gets a box) */
+.mailcard {
+    margin-top: 12px;
+    padding: 4px 14px 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+}
+.mrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+}
+.mrow span {
+    width: 56px;
+    flex: none;
+    color: var(--ink2);
+}
+.mrow input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: none;
+}
+.mailcard textarea {
+    display: block;
+    width: 100%;
+    min-height: 180px;
+    margin: 10px 0 12px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    resize: vertical;
+    background: none;
+    font-size: 15px;
+    line-height: 1.5;
+}
+.mbtns {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+}
+.mbtns .btn.soft {
+    padding: 0 18px;
+}
+.mbtns svg.i {
+    width: 18px;
+    height: 18px;
+}
+
+/* B7 nudge */
+.lock {
+    /* a lock screen looks the same in both modes: dark behind, light notification */
+    --card: #ffffff;
+    --ink: #111111;
+    --ink2: #6b6660;
+    --accent: var(--picked);
+    --on-accent: var(--on-picked);
+    --tg-eye: #fff;
+    background: #0b0b0b;
+    color: #fff;
+}
+.lock .date {
+    text-align: center;
+    font-weight: 500;
+    margin-top: 24px;
+}
+.lock .clock {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 84px;
+    letter-spacing: -0.02em;
+    text-align: center;
+    line-height: 1;
+    margin-top: 6px;
+}
+.notif {
+    background: #ebebeb;
+    color: var(--ink);
+    border-radius: 22px;
+    padding: 16px;
+    margin-top: 36px;
+    animation: up 0.4s ease-out;
+}
+.notif .app {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink2);
+}
+.notif .now {
+    margin-left: auto;
+}
+.appic {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--card);
+    display: grid;
+    place-items: center;
+    flex: none;
+}
+.ntitle {
+    font-weight: 700;
+    font-size: 17px;
+    margin-top: 10px;
+}
+.nbody {
+    font-size: 15px;
+    line-height: 1.4;
+    margin-top: 4px;
+}
+.nbtns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 14px;
+}
+.nbtns button {
+    height: 44px;
+    border-radius: 10px;
+    background: #d9d9d9;
+    font-weight: 600;
+    font-size: 14px;
+}
+.nbtns button.go {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+/* B8 profile */
+.set {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+}
+.set > .row svg.i {
+    width: 20px;
+    height: 20px;
+}
+/* 44px tap area around a 28px dot; the chosen one gets a ring */
+.colormode {
+    flex-direction: column;
+}
+.swatches {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 304px;
+}
+.swatch {
+    display: grid;
+    place-items: center;
+    flex: 0 1 44px;
+    min-width: 0;
+    height: 44px;
+}
+.swatch::after {
+    content: '';
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    background: var(--c);
+}
+.swatch[aria-pressed='true']::after {
+    box-shadow:
+        0 0 0 3px var(--bg),
+        0 0 0 5px var(--ink);
+}
+/* voice sliders */
+.set.slide {
+    display: block;
+}
+.slide .track {
+    margin: 14px 0 10px;
+}
+/* The real slider is on top but invisible. What shows is drawn under it, so it looks the same
+   everywhere (slider() in app.js). With .stops the knob glides from stop to stop. --at is where the knob is and --i where a stop is, both from 0 to 1. */
+.track {
+    --knob: 16px;
+    position: relative;
+    height: var(--knob);
+    border-radius: 8px;
+    background: var(--soft);
+}
+.track input {
+    position: absolute;
+    inset: -14px 0; /* 44px to tap */
+    z-index: 1;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    touch-action: pan-y;
+}
+.track input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 44px;
+}
+.track input::-moz-range-thumb {
+    width: 16px;
+    height: 44px;
+    border: 0;
+}
+.track:has(input:focus-visible) {
+    box-shadow:
+        0 0 0 2px var(--card),
+        0 0 0 4px var(--ink);
+}
+.fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--knob) + var(--at) * (100% - var(--knob)));
+    border-radius: 8px;
+    background: var(--accent);
+}
+.track i {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--knob) / 2 + var(--i) * (100% - var(--knob)));
+    width: 4px;
+    height: 4px;
+    margin: -2px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ink3) 60%, transparent);
+}
+.knob {
+    position: absolute;
+    top: 2px;
+    left: calc(2px + var(--at) * (100% - var(--knob)));
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--on-accent);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transition: transform 0.15s;
+}
+.track input:active ~ .knob {
+    transform: scale(0.9);
+}
+.stops .fill {
+    transition: width 0.28s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+.stops .knob {
+    transition:
+        left 0.28s cubic-bezier(0.3, 1.2, 0.5, 1),
+        transform 0.15s;
+}
+.stops input {
+    touch-action: none;
+}
+/* Our own dropdown (dropdownRow in app.js) */
+.ddbtn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 44px;
+    padding: 0 12px 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    font-weight: 500;
+}
+.ddbtn > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ddbtn svg.chev {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    transform: rotate(90deg);
+    transition: transform 0.2s;
+}
+.ddbtn[aria-expanded='true'] svg.chev {
+    transform: rotate(-90deg);
+}
+.ddlayer {
+    position: absolute;
+    inset: 0;
+    z-index: 45;
+}
+.ddmenu {
+    position: absolute;
+    width: min(320px, calc(100% - 2 * var(--m)));
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    transform-origin: top right;
+    animation: ddin 0.15s ease-out;
+}
+.ddmenu.up {
+    transform-origin: bottom right;
+}
+@keyframes ddin {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+}
+.ddopt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    text-align: left;
+}
+.ddopt:hover,
+.ddopt:focus {
+    background: var(--soft);
+    outline: none;
+}
+.ddopt:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--ink);
+}
+.ddname {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+.ddname b {
+    font-weight: 600;
+}
+.ddabout {
+    display: block;
+    font-size: 13px;
+    color: var(--ink2);
+}
+.ddopt svg.i {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    visibility: hidden;
+}
+.ddopt[aria-selected='true'] svg.i {
+    visibility: visible;
+}
+.ddslide {
+    padding: 4px 10px 10px;
+}
+.ddstops {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 0 6px;
+}
+/* the middle name is centered under its stop; the outer two line up with the ends */
+.ddstops span {
+    display: flex;
+    justify-content: center;
+    width: 16px;
+    white-space: nowrap;
+}
+.ddstops span:first-child {
+    justify-content: flex-start;
+}
+.ddstops span:last-child {
+    justify-content: flex-end;
+}
+.ddslide .ddabout {
+    text-align: center;
+}
+.ddstops .on {
+    color: var(--ink);
+    font-weight: 600;
+}
+.devrow {
+    margin-top: 28px;
+}
+.seg {
+    display: flex;
+    background: var(--soft);
+    border-radius: 10px;
+    padding: 3px;
+    flex: none;
+}
+.seg button {
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--ink2);
+}
+.seg button.on {
+    background: var(--segon);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+/* Quiet hours: number wheels (wheel() in app.js) with AM and PM under them */
+.quiet {
+    outline: none;
+}
+.quiet .two {
+    margin-top: 16px;
+}
+.quietnow {
+    text-align: right;
+}
+.timecol {
+    min-width: 0;
+    text-align: center;
+}
+.timecol .seg button {
+    flex: 1;
+    min-height: 40px;
+    font-size: 15px;
+    font-weight: 500;
+}
+.wheels {
+    position: relative;
+    display: flex;
+    margin: 6px 0 12px;
+}
+.wheels::before {
+    content: '';
+    position: absolute;
+    inset: 80px 0;
+    border-radius: 10px;
+    background: var(--soft);
+}
+.wheel {
+    position: relative;
+    flex: 1;
+    height: 200px;
+    padding: 80px 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+    border-radius: 10px;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.wheel::-webkit-scrollbar {
+    display: none;
+}
+.wheel.dragging {
+    scroll-snap-type: none;
+    cursor: grabbing;
+}
+.wheel span {
+    display: block;
+    height: 40px;
+    scroll-snap-align: center;
+}
+.wheel b {
+    display: block;
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 40px;
+    font-variant-numeric: tabular-nums;
+}
+.quieterr {
+    min-height: 21px;
+    margin: 10px 0;
+    color: var(--warn);
+}
+.toggle {
+    width: 50px;
+    height: 30px;
+    border-radius: 15px;
+    background: var(--track);
+    position: relative;
+    flex: none;
+    transition: 0.2s;
+}
+.toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    background: #fff;
+    transition: 0.2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.toggle.on {
+    background: var(--accent);
+}
+[data-theme='dark'] .toggle.on::after {
+    background: var(--on-accent); /* still shows when the color is near white */
+}
+.toggle.on::after {
+    left: 23px;
+}
+
+/* toast, banner, feedback */
+/* only for screen readers */
+.sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.banner {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: calc(10px + var(--safe-t));
+    z-index: 55;
+    background: var(--card);
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    padding: 14px;
+    animation: dn 0.35s ease-out;
+}
+@keyframes dn {
+    from {
+        transform: translateY(-120%);
+    }
+}
+/* achievements */
+.winbar {
+    display: block;
+    height: 8px;
+    margin: 10px 0 4px;
+    border-radius: 4px;
+    background: var(--line);
+    overflow: hidden;
+}
+.winbar i {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--accent);
+}
+.wincard {
+    display: block;
+    width: 100%;
+    margin-top: 18px;
+    padding: 14px 16px 12px;
+    border-radius: 16px;
+    background: var(--soft);
+    text-align: left;
+    font-size: 14px;
+}
+.winpop {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: calc(100% - 24px);
+    border-radius: 24px;
+    text-align: left;
+}
+.winpop .t {
+    display: block;
+    font-weight: 600;
+}
+.winpop .s {
+    display: block;
+    font-size: 13px;
+    color: var(--ink2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.winpop .winbar i {
+    animation: winfill 0.6s 0.3s ease-out backwards;
+}
+@keyframes winfill {
+    from {
+        width: var(--from);
+    }
+}
+.badge {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+    background: var(--soft);
+    color: var(--ink3);
+    font-size: 24px;
+    font-weight: 600;
+}
+.badge.on {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.winstats,
+.badges {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    text-align: center;
+}
+.winstats {
+    margin-top: 12px;
+}
+.nextbadge {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 20px;
+}
+.winstats b {
+    display: block;
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+.badges {
+    gap: 24px 8px;
+    margin-top: 16px;
+}
+.badges > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.badges .badge {
+    margin-bottom: 8px;
+}
+/* recap slides */
+.recap {
+    background: var(--bg);
+}
+.recap.dark {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.rprog {
+    display: flex;
+    gap: 4px;
+    padding: calc(14px + var(--safe-t)) 16px 0;
+}
+.rprog i {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.2;
+}
+.rprog i.on {
+    opacity: 1;
+}
+.recap:not(.dark) .rprog {
+    color: var(--accent);
+}
+.rnav {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 70%;
+}
+.rnav.prev {
+    left: 0;
+    width: 30%;
+}
+.rclose {
+    position: relative;
+    align-self: flex-end;
+    margin: 6px 8px 0;
+}
+/* taps go through the text to the next/previous areas */
+.rbody {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: 0 var(--m) 80px;
+    font-size: 18px;
+    pointer-events: none;
+}
+.rbody > * {
+    margin: 0;
+    animation: fadeup 0.5s ease-out backwards;
+}
+.rbody > :nth-child(2) {
+    animation-delay: 0.15s;
+}
+.rbody > :nth-child(n + 3) {
+    animation-delay: 0.3s;
+}
+.rbody h1 {
+    font-size: 44px;
+    overflow-wrap: anywhere;
+}
+.rbody .btn {
+    pointer-events: auto;
+}
+.recap.dark .btn {
+    background: #fff;
+    color: #111;
+}
+[data-theme='dark'] .recap.dark .btn {
+    background: var(--on-accent);
+    color: var(--accent);
+}
+.rbig {
+    font-size: min(128px, 30vw);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1;
+}
+.rsum {
+    display: grid;
+    gap: 18px;
+    margin: 12px 0;
+}
+.rsum > div {
+    padding-bottom: 14px;
+    border-bottom: 1px solid currentColor;
+}
+.rhint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(28px + var(--safe-b));
+    margin: 0;
+    text-align: center;
+    pointer-events: none;
+}
+.cheer {
+    position: absolute;
+    inset: 0;
+    z-index: 70;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    animation: cheer 1.3s ease-out forwards;
+}
+@keyframes cheer {
+    0% {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+    20% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    75% {
+        opacity: 1;
+        transform: none;
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-30px);
+    }
+}
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+    color: var(--ink2);
+    padding: 30px 10px;
+}
+.err {
+    background: var(--soft);
+    color: var(--ink);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    margin-top: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
