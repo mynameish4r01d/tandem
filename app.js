@@ -2210,8 +2210,8 @@ function panelHTML(docked = false) {
         ${db.channels.length ? `<section class="channelbox" aria-label="Channels"><div class="label">Channels</div>${db.channels.map((f, i, all) => `<div class="chatrow ${f === openChannel() ? 'on' : ''}"><button class="grow inchannel" onclick="showPanel('${f.id}')">${ic('hash')}<span>${esc(f.name)}</span></button>${all.length > 1 ? `<button class="del grip" onpointerdown="dragChannel(event, ${i})" onkeydown="keyChannel(event, ${i})" aria-label="Move ${esc(f.name)}, ${i + 1} of ${all.length}. Use the up and down arrow keys">${ic('grip')}</button>` : ''}</div>`).join('')}</section>` : ''}
         ${chatRows(db.chats.filter(c => !channelOf(c)), 'Your general chats with Tandem will show up here.')}
       </div>
-      <div class="chatfoot"><button class="newchat tap" onclick="newChat()">${ic('plus')}New chat</button>
-      <button class="newchat tap" onclick="editChannel()">${ic('hash-plus')}Create a new channel</button>
+      <div class="chatfoot"><button class="newchannel tap" onclick="editChannel()">${ic('hash-plus')}Create a new channel</button>
+      <button class="newchat filled tap" onclick="newChat()">${ic('plus')}New chat</button>
       ${docked ? '' : `<button class="newchat tap" onclick="go('customize')">${ic('tandem')}Customize</button>`}</div>`;
     return `<div class="row between"><button class="iconbtn" onclick="showPanel('')" aria-label="All chats">${ic('back')}</button><h2 class="grow">${esc(f.name)}</h2><button class="iconbtn" onclick="editChannel('${f.id}')" aria-label="Rename or delete this channel">${ic('edit')}</button>${close}</div>
       <div class="chatlist">
@@ -2307,7 +2307,7 @@ function openChats(at = '') {
     <aside role="dialog" aria-modal="true" aria-label="Chat history">${panelHTML()}</aside>`;
     onEscape(p, () => closeChats());
     app.appendChild(p);
-    p.querySelector('.chatfoot .newchat').focus();
+    p.querySelector('.chatfoot .newchat.filled').focus();
 }
 function closeChats() {
     const p = $('.chatpanel:not(.closing)');

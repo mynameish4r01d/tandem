@@ -1607,6 +1607,34 @@ input.field {
 .chatfoot .newchat {
     width: 100%;
 }
+/* New chat stands out; Create a new channel sits quietly above it */
+.chatfoot .newchat.filled {
+    background: var(--ink); /* black, or white in dark mode */
+    color: var(--bg);
+    justify-content: center;
+}
+.chatfoot .newchat.filled:hover {
+    opacity: 0.85;
+}
+.newchannel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 36px;
+    margin-bottom: 4px;
+    border-radius: 10px;
+    color: var(--ink3);
+    font-size: 13px;
+}
+.newchannel:hover {
+    color: var(--ink2);
+}
+.newchannel svg.i {
+    width: 16px;
+    height: 16px;
+}
 /* channels, set apart from the everyday chats under them */
 .channelbox {
     margin: 4px 0 8px;
