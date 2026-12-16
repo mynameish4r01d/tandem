@@ -60,6 +60,60 @@
     return (rings[n] = p);
   }
 
+  // ---------- the other shapes ----------
+  // The cone above came from Blender; these are made here on the same principle: points in 3D, turned and
+  // seen by the same camera, with the outline drawn around them. The outline only fits a shape without
+  // dents, so the star is five rounded arms, each outlined on its own and filled together. front(x, z)
+  // is how far forward his front is at that spot, so the eyes sit on it and slide over it as he looks around.
+  // eyes: where each eye sits ([x, z], the second a little higher, like the cone's); slide: how far they move.
+  function ball(p, cx, cy, cz, r, n, fine) {   // points on a sphere, pushed onto p
+    var rows = Math.max(6, n >> (fine ? 1 : 2)), i, j;
+    for (i = 0; i <= rows; i++) {
+      var t = Math.PI * i / rows, s = Math.sin(t), z = cz + r * Math.cos(t), k = Math.max(1, Math.round(n * s));
+      for (j = 0; j < k; j++) { var a = 2 * Math.PI * j / k; p.push(cx + r * s * Math.cos(a), cy + r * s * Math.sin(a), z); }
+    }
+    return p;
+  }
+  var SPHERE_R = 0.98, CUBE_H = 0.86, CUBE_R = 0.32, CUBE_A = CUBE_H - CUBE_R;
+  var STAR_R = 1, STAR_MID = 0.42, STAR_TIP = 0.13, STAR_Z = 0.809 * STAR_R + STAR_TIP;
+  function onBall(r, cz) { return function (x, z) { return -Math.sqrt(Math.max(0, r * r - x * x - (z - cz) * (z - cz))); }; }
+  var SHAPES = {
+    sphere: {
+      make: function (n) { return [ball([], 0, 0, SPHERE_R, SPHERE_R, n * 2, true)]; },
+      front: onBall(SPHERE_R, SPHERE_R), eyes: [[-0.27, 0.9], [0.28, 1.01]], size: 1, slide: 0.22
+    },
+    cube: {   // a box with rounded edges: a ball at each corner, and the outline around them all
+      make: function (n) {
+        var p = [], s = [-1, 1];
+        s.forEach(function (a) { s.forEach(function (b) { s.forEach(function (c) { ball(p, a * CUBE_A, b * CUBE_A, CUBE_H + c * CUBE_A, CUBE_R, n >> 1); }); }); });
+        return [p];
+      },
+      front: function (x, z) {
+        var dx = Math.max(0, Math.abs(x) - CUBE_A), dz = Math.max(0, Math.abs(z - CUBE_H) - CUBE_A);
+        return -(CUBE_A + Math.sqrt(Math.max(0, CUBE_R * CUBE_R - dx * dx - dz * dz)));
+      },
+      eyes: [[-0.28, 0.74], [0.29, 0.86]], size: 1, slide: 0.18
+    },
+    star: {   // puffy, standing on two points: each arm is the outline around the round middle and its tip
+      make: function (n) {
+        var mid = ball([], 0, 0, STAR_Z, STAR_MID, n >> 1), arms = [];
+        for (var k = 0; k < 5; k++) {
+          var a = Math.PI / 2 + 2 * Math.PI * k / 5;
+          arms.push(ball(mid.slice(), STAR_R * Math.cos(a), 0, STAR_Z + STAR_R * Math.sin(a), STAR_TIP, n >> 1));
+        }
+        return arms;
+      },
+      front: onBall(STAR_MID, STAR_Z), eyes: [[-0.15, STAR_Z - 0.07], [0.16, STAR_Z + 0.03]], size: 0.8, slide: 0.08
+    }
+  };
+  var made = {};
+  function partsOf(kind, n) { return made[kind + n] || (made[kind + n] = SHAPES[kind].make(n)); }
+  // A span's own data-shape (the choices in Customize), else the one picked for the whole app
+  function formOf(f) {
+    var k = f.m.getAttribute("data-shape") || document.documentElement.getAttribute("data-shape");
+    return SHAPES[k] ? k : "cone";
+  }
+
   // Outline around a set of screen points (x, y pairs): Andrew's monotone chain.
   function outline(xy) {
     var idx = [], n = xy.length / 2, i;
@@ -102,7 +156,8 @@
     var mix = f.mix;
     var doze = mix.shut * (1 - f.happy);
     if (mix.shut) breath *= 1 + mix.shut;   // deeper breaths asleep
-    var key = [f.x, f.y, breath, lid, f.happy, f.n, mix.lean, mix.tall, mix.wide, mix.wink, doze, f.hop].map(function (v) { return v.toFixed(3); }).join();
+    var kind = formOf(f), form = SHAPES[kind];
+    var key = kind + [f.x, f.y, breath, lid, f.happy, f.n, mix.lean, mix.tall, mix.wide, mix.wink, doze, f.hop].map(function (v) { return v.toFixed(3); }).join();
     if (key === f.key) return;
     f.key = key;
     // Mood posture: leans, stretches and hops from his feet.
@@ -119,9 +174,12 @@
       var x2 = x * cy - y1 * sy, y2 = x * sy + y1 * cy, d = y2 - CAM_Y;
       out.push(256 + FOCAL * x2 / d, 256 - FOCAL * (z1 - CAM_Z) / d);
     }
-    var pts = ring(f.n || 64), xy = [], i;
-    for (i = 0; i < pts.length; i += 3) see(pts[i], pts[i + 1], pts[i + 2], xy);
-    f.skin.setAttribute("d", pathOf(xy, outline(xy)));
+    var body = form ? partsOf(kind, f.n || 64) : [ring(f.n || 64)];
+    f.skin.setAttribute("d", body.map(function (pts) {
+      var xy = [];
+      for (var i = 0; i < pts.length; i += 3) see(pts[i], pts[i + 1], pts[i + 2], xy);
+      return pathOf(xy, outline(xy));
+    }).join(""));
     // Eyes: blend the shape keys, place each on the body, then slide it around and along the cone.
     var o = eyeShapes[0], c = eyeShapes[1], h = eyeShapes[2], big = 1 + mix.wide;
     function shapeOf(lid) {
@@ -134,6 +192,22 @@
       return s;
     }
     var shape = shapeOf(lid), winked = mix.wink ? shapeOf(Math.max(lid, mix.wink * (1 - f.happy))) : shape;
+    if (form) return form.eyes.forEach(function (at, e) {
+      // The spot on his front, and which way is across, up and out there
+      var x0 = at[0] + f.x * form.slide, z0 = at[1] - f.y * RISE, y0 = form.front(x0, z0), h = 0.01;
+      var gx = (form.front(x0 + h, z0) - form.front(x0 - h, z0)) / (2 * h), gz = (form.front(x0, z0 + h) - form.front(x0, z0 - h)) / (2 * h);
+      var nl = Math.hypot(gx, 1, gz), nx = gx / nl, ny = -1 / nl, nz = gz / nl;
+      var ux = 1 - nx * nx, uy = -nx * ny, uz = -nx * nz, ul = Math.hypot(ux, uy, uz);
+      ux /= ul; uy /= ul; uz /= ul;
+      var vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
+      var shown = e ? winked : shape, out = [], order = [];
+      for (var k = 0; k < shown.length; k += 2) {
+        var u = shown[k] * form.size, v = shown[k + 1] * form.size;
+        see(x0 + ux * u + vx * v, y0 + uy * u + vy * v, z0 + uz * u + vz * v, out);
+        order.push(k / 2);
+      }
+      f.eyes[e].setAttribute("d", pathOf(out, order));
+    });
     var turnBy = f.x * SLIDE, ct = Math.cos(turnBy), st = Math.sin(turnBy), rise = -f.y * RISE;
     EYE_AT.forEach(function (M, e) {
       var rho = Math.hypot(M[3], M[7]), grow = (rho + SLOPE * rise) / rho, out = [], order = [], shown = e ? winked : shape;

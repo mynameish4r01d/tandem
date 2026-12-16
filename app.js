@@ -107,7 +107,7 @@ const relDay = s => {
 };
 
 const VOICE_MODE = false; // voice mode is built but not out yet: its button says "coming soon". Set to true to turn it on.
-const VERSION = '1.0.4'; // shown at the bottom of Profile; CLAUDE.md says when to raise it
+const VERSION = '1.0.6'; // shown at the bottom of Profile; CLAUDE.md says when to raise it
 
 /* ---------- storage ---------- */
 // Simulated data lives under its own key, so the person's real data is never touched.
@@ -171,6 +171,7 @@ const defaultSettings = {
     quiet: '10 PM – 7 AM',
     sync: true, // save to the account. Each device has its own choice.
     mascotColor: '#0071FC',
+    mascotShape: 'cone', // a key of SHAPES
     darkMode: false,
     voiceSpeed: 1,
     voiceSteady: 0.5, // ElevenLabs "stability": low = expressive, high = even
@@ -317,10 +318,14 @@ const onColor = c => {
     return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#111111' : '#ffffff'; // white is unreadable on orange
 };
 // Colors every mascot and filled box (buttons, progress bars...) at once, and sets light or dark.
+// Tandem's shapes, in the order Customize shows them. tandem-mascot.js knows how to draw each.
+const SHAPES = { cone: 'Cone', cube: 'Rounded cube', star: 'Star', sphere: 'Sphere' };
 function paintMascot() {
-    const picked = (ME.uid ? S() : defaultSettings).mascotColor, // the login screen is always the default
+    const mine = ME.uid ? S() : defaultSettings, // the login screen is always the default
+        picked = mine.mascotColor,
         c = shownColor(picked),
         root = document.documentElement;
+    root.dataset.shape = SHAPES[mine.mascotShape] ? mine.mascotShape : 'cone'; // tandem-mascot.js draws every Tandem in it
     root.dataset.theme = isDark() ? 'dark' : 'light';
     $('meta[name="theme-color"]').content = isDark() ? '#161412' : '#FAF8F5';
     root.style.setProperty('--accent', c);
@@ -335,6 +340,69 @@ function toggleDark() {
     setS('darkMode', db.settings.darkMode);
 }
 paintMascot();
+// Customize: the shapes sit in a row that snaps to one at a time. The one in the middle is lit up, and once
+// the row stops there it becomes his shape everywhere.
+function shapeRow() {
+    const now = S().mascotShape;
+    return `<div class="shaperow" id="shapeRow" role="radiogroup" aria-label="Tandem’s shape" onscroll="shapeScrolled()" onkeydown="shapeKey(event)">${Object.entries(SHAPES)
+        .map(
+            ([id, name]) =>
+                `<button class="shapeopt ${id === now ? 'on' : ''}" role="radio" aria-checked="${id === now}" aria-label="${name}" tabindex="${id === now ? 0 : -1}" data-id="${id}" onclick="centerShape('${id}')">${mascot(140, '', 'big').replace('<span ', `<span data-shape="${id}" `)}</button>`,
+        )
+        .join('')}</div><div class="shapename" id="shapeName" aria-hidden="true">${SHAPES[now] || ''}</div>`;
+}
+// The choice nearest the middle of the row
+function middleShape() {
+    const row = $('#shapeRow');
+    if (!row) return null;
+    // In the row's own units (offsetLeft is from the row, which is positioned), so the 90% zoom on wide
+    // screens can't put screen and page measurements out of step
+    const mid = row.scrollLeft + row.clientWidth / 2;
+    let best = null, gap = Infinity;
+    row.querySelectorAll('.shapeopt').forEach(b => {
+        const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid);
+        if (d < gap) (gap = d), (best = b);
+    });
+    return best;
+}
+function lightShape(b) {
+    $('#shapeRow').querySelectorAll('.shapeopt').forEach(x => {
+        const on = x === b;
+        x.classList.toggle('on', on);
+        x.setAttribute('aria-checked', on);
+        x.tabIndex = on ? 0 : -1;
+    });
+    $('#shapeName').textContent = SHAPES[b.dataset.id];
+}
+let shapeT;
+function shapeScrolled() {
+    const b = middleShape();
+    if (!b) return;
+    lightShape(b); // lit up as soon as it's in the middle
+    clearTimeout(shapeT);
+    shapeT = setTimeout(() => pickShape(b.dataset.id), 160); // and kept once the row comes to rest
+}
+function pickShape(id) {
+    if (!SHAPES[id] || id === S().mascotShape) return;
+    setS('mascotShape', id, true); // no redraw, so the row stays where it is
+    paintMascot();
+}
+function centerShape(id, smooth = true) {
+    const row = $('#shapeRow'),
+        b = row?.querySelector(`[data-id="${id}"]`);
+    if (!b) return;
+    row.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - row.clientWidth / 2, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
+    if (!smooth) lightShape(b);
+}
+function shapeKey(e) {
+    const ids = Object.keys(SHAPES),
+        at = ids.indexOf(middleShape()?.dataset.id),
+        to = at + ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key] || 0);
+    if (to === at || !ids[to]) return;
+    e.preventDefault();
+    centerShape(ids[to]);
+    $(`#shapeRow [data-id="${ids[to]}"]`).focus({ preventScroll: true });
+}
 function setMascotColor(c) {
     if (c === S().mascotColor) return;
     setS('mascotColor', c, true); // no redraw, so the page stays put
@@ -893,7 +961,56 @@ function render() {
         old.appendChild(panel); // the chat menu slides off with the page it pushed aside
     }
     if (old) swipeOut(old, anim, oldTop);
+    paintSide();
 }
+
+/* ---------- wide screens ----------
+   From 1024px wide, once logged in, the chat menu stays open as a sidebar with the tabs at its top, and the
+   tab bar and burger go away. From 1280px a third column shows today. Phones never see any of this: the
+   sidebar is left empty there, so it can't be mistaken for the chat menu. */
+const WIDE = matchMedia('(min-width: 1024px)');
+const isWide = () => WIDE.matches && !!ME.uid;
+function paintSide() {
+    const wide = isWide(),
+        side = $('#side'),
+        rail = $('#rail');
+    document.body.classList.toggle('wide', wide);
+    document.body.classList.toggle('widelogin', WIDE.matches && !ME.uid); // the login screen gets the whole window too
+    if (!side) return;
+    if (!wide) return side.firstChild && (side.innerHTML = rail.innerHTML = '');
+    if (!side.firstChild)
+        side.innerHTML = `<nav class="sidetabs" id="sideTabs" aria-label="Tandem"></nav><div class="sidechats" id="sideChats"></div>`;
+    const at = state.screen,
+        tab = (id, icon, label) =>
+            `<button class="sidetab tap ${at === id ? 'on' : ''}" onclick="${id === 'customize' ? "go('customize')" : `tabGo('${id}')`}"${at === id ? ' aria-current="page"' : ''}>${ic(at === id && icon !== 'bubble' && icon !== 'tandem' ? icon + '-f' : icon)}<span>${label}</span></button>`;
+    $('#sideTabs').innerHTML =
+        tab('ask', 'bubble', 'Chat') + tab('home', 'mic', 'Talk') + tab('todos', 'list', 'To-dos') + tab('calendar', 'cal', 'Calendar') + tab('profile', 'user', 'Profile') + tab('customize', 'tandem', 'Customize');
+    paintPanel();
+    rail.innerHTML = railHTML();
+}
+// The third column: what's on today, what's late, and the week ahead
+function railHTML() {
+    const t = iso(today()),
+        week = iso(addDays(today(), 7)),
+        all = agenda().filter(x => !x.done),
+        late = all.filter(x => x.kind === 'todo' && x.date < t),
+        now = all.filter(x => x.date === t),
+        soon = all.filter(x => x.date > t && x.date <= week).slice(0, 8),
+        row = x =>
+            x.kind === 'todo'
+                ? todoRow(x)
+                : `<button class="li tap railevent" onclick="${openItem(x)}">${ic('cal')}<span class="grow"><span class="t">${esc(x.title)}</span><span class="s">${esc(whenWhere(x))}</span></span></button>`,
+        part = (title, list, none) => `<div class="label">${title}</div>${list.length ? list.map(row).join('') : `<p class="small muted">${none}</p>`}`;
+    return `<h2>Today</h2><p class="sub">${esc(fmtLong(t))}</p>
+    ${late.length ? part('Late', late, '') : ''}
+    ${part('Today', now, 'Nothing planned for today.')}
+    ${part('This week', soon, 'Nothing else this week.')}
+    <button class="newchat tap" onclick="editItem('event','','${t}')">${ic('plus')}Add an event</button>`;
+}
+WIDE.addEventListener('change', () => {
+    closeChats();
+    paintSide();
+});
 // Keep the old screen around just long enough to slide off as the new one slides in.
 function swipeOut(old, dir, top) {
     old.classList.remove('anim-fwd', 'anim-back', 'anim-fade');
@@ -2084,9 +2201,9 @@ function chatRows(list, none = '') {
 }
 let panelAt = ''; // the channel the panel is showing, or '' for everything
 const isOpen = () => !!$('.chatpanel:not(.closing)');
-function panelHTML() {
+function panelHTML(docked = false) {
     const f = db.channels.find(f => f.id === panelAt),
-        close = `<button class="iconbtn" onclick="closeChats()" aria-label="Close">${ic('close')}</button>`;
+        close = docked ? '' : `<button class="iconbtn" onclick="closeChats()" aria-label="Close">${ic('close')}</button>`;
     if (!f)
         return `<div class="row between"><h2>Chats</h2>${close}</div>
       <div class="chatlist">
@@ -2095,7 +2212,7 @@ function panelHTML() {
       </div>
       <div class="chatfoot"><button class="newchat tap" onclick="newChat()">${ic('plus')}New chat</button>
       <button class="newchat tap" onclick="editChannel()">${ic('hash-plus')}Create a new channel</button>
-      <button class="newchat tap" onclick="go('customize')">${ic('tandem')}Customize</button></div>`;
+      ${docked ? '' : `<button class="newchat tap" onclick="go('customize')">${ic('tandem')}Customize</button>`}</div>`;
     return `<div class="row between"><button class="iconbtn" onclick="showPanel('')" aria-label="All chats">${ic('back')}</button><h2 class="grow">${esc(f.name)}</h2><button class="iconbtn" onclick="editChannel('${f.id}')" aria-label="Rename or delete this channel">${ic('edit')}</button>${close}</div>
       <div class="chatlist">
         ${chatRows(db.chats.filter(c => c.channel === f.id))}
@@ -2106,11 +2223,12 @@ function panelHTML() {
 }
 // Redraw the panel where it is
 function paintPanel() {
-    const side = $('.chatpanel aside');
-    if (!side) return;
-    const top = $('.chatlist').scrollTop;
-    side.innerHTML = panelHTML();
-    $('.chatlist').scrollTop = top;
+    [$('.chatpanel:not(.closing) aside'), isWide() && $('#sideChats')].forEach(side => {
+        if (!side) return;
+        const top = side.querySelector('.chatlist')?.scrollTop || 0;
+        side.innerHTML = panelHTML(side.id === 'sideChats');
+        side.querySelector('.chatlist').scrollTop = top;
+    });
 }
 // Put a channel somewhere else in the list; the order is simply that of db.channels
 function moveChannel(from, to) {
@@ -2170,8 +2288,9 @@ function dragChannel(e, from) {
 // Go into a channel, or back to everything
 function showPanel(id) {
     panelAt = id;
-    const side = $('.chatpanel aside');
-    side.innerHTML = panelHTML();
+    const side = $('.chatpanel:not(.closing) aside') || (isWide() && $('#sideChats'));
+    if (!side) return;
+    side.innerHTML = panelHTML(side.id === 'sideChats');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
         [...side.children].forEach(el =>
             el.animate([{ opacity: 0, transform: `translateX(${id ? 40 : -40}px)` }, {}], { duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)' }),
@@ -2179,6 +2298,7 @@ function showPanel(id) {
     side.querySelector('button').focus({ preventScroll: true });
 }
 function openChats(at = '') {
+    if (isWide()) return showPanel(at);
     if (isOpen()) return;
     panelAt = at;
     const p = document.createElement('div');
@@ -2278,7 +2398,7 @@ function editChat(id) {
    is the last change we know of. Whatever no longer matches its hash changed here, so nothing else in the app has to
    report changes: save() is enough. db.sync is stored inside db, because the two must never be out of step. */
 // Settings that follow the person. Connected apps don't, since their access keys never leave the browser.
-const SYNC_SETTINGS = ['name', 'brain', 'effort', 'reminderStyle', 'quiet', 'mascotColor', 'darkMode', 'voiceSpeed', 'voiceSteady', 'voiceId'];
+const SYNC_SETTINGS = ['name', 'brain', 'effort', 'reminderStyle', 'quiet', 'mascotColor', 'mascotShape', 'darkMode', 'voiceSpeed', 'voiceSteady', 'voiceId'];
 const SYNC_WAIT = 1500, // ms after a change
     SYNC_EVERY = 60000, // ms between looks for changes from other devices
     MAX_ITEM = 900000, // characters; the server's limit for one item
@@ -3037,8 +3157,8 @@ screens.customize = () => {
     const s = S();
     return `<div class="screen"><div class="scroll">
     <div class="topbar">${backTitle('Chat')}</div><h1>Customize</h1><p class="sub">Make Tandem look and sound the way you like</p>
-    <div class="label">Color</div>
-    <div class="set colormode">${tandem()}<div class="swatches" role="group" aria-label="App color">${Object.entries(MASCOT_COLORS)
+    <div class="label">Shape and color</div>
+    <div class="set colormode">${shapeRow()}<div class="swatches" role="group" aria-label="App color">${Object.entries(MASCOT_COLORS)
         .map(
             ([name, c]) =>
                 `<button class="swatch" style="--c:${shownColor(c)}" data-c="${c}" onclick="setMascotColor('${c}')" aria-label="${name}" aria-pressed="${s.mascotColor === c}"></button>`,
@@ -3239,7 +3359,10 @@ async function checkMic(ask) {
         );
     }
 }
-afterRender.customize = () => loadVoices();
+afterRender.customize = () => {
+    centerShape(S().mascotShape, false);
+    loadVoices();
+};
 afterRender.developer = () => {
     if (!S().demoMode) checkMic(false);
 };
