@@ -978,6 +978,155 @@ input.field {
     font-weight: 600;
     font-size: 22px;
 }
+/* an event or to-do, laid out to read (showItem) */
+.itemdetail,
+.hascancel {
+    position: relative;
+}
+/* Cancel, top right of a sheet: closes it and changes nothing */
+.sheetcancel {
+    position: absolute;
+    top: 14px;
+    right: calc(var(--m) - 12px);
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    color: var(--ink2);
+    font-size: 14px;
+    font-weight: 600;
+}
+.sheetcancel:hover {
+    color: var(--ink);
+    background: var(--soft);
+}
+.hascancel .sheet-h,
+.itemdetail .sheet-h {
+    padding-right: 80px; /* clear of Cancel */
+}
+.dethead {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 12px;
+    padding-right: 80px;
+}
+.dethead .s {
+    font-size: 13px;
+    color: var(--ink2);
+}
+.itemdetail .tag {
+    background: var(--soft);
+}
+.itemdetail .sheet-h {
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+}
+.detrows {
+    margin: 22px 0 26px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 4px 16px;
+}
+.detrow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 60px;
+    padding: 10px 0;
+}
+.detrow + .detrow {
+    border-top: 1px solid var(--line);
+}
+.detrow svg.i {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--ink2);
+}
+.detrow .s,
+.detrow .t {
+    display: block;
+}
+.detrow .s {
+    font-size: 13px;
+    color: var(--ink2);
+}
+.detrow .t {
+    overflow-wrap: anywhere;
+}
+.detrow a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.detbtns {
+    display: grid;
+    gap: 10px;
+}
+/* Wherever there's room: a small dialog in the middle, like on a desktop. Compact rows, label and value side by
+   side, and buttons their own size at the bottom right. */
+@media (min-width: 600px) {
+    .detoverlay {
+        align-items: center;
+        justify-content: center;
+    }
+    .detoverlay .sheet.itemdetail {
+        width: min(420px, calc(100% - 48px));
+        padding: 30px 30px 26px;
+        border-radius: 16px;
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
+        animation: fd 0.15s;
+    }
+    .itemdetail .grab {
+        display: none;
+    }
+    .itemdetail .sheetcancel {
+        top: 18px;
+        right: 16px;
+    }
+    .itemdetail .sheet-h {
+        font-size: 19px;
+    }
+    .itemdetail .detrows {
+        margin: 20px 0 24px;
+        padding: 4px 16px;
+        border-radius: 12px;
+    }
+    .itemdetail .detrow {
+        min-height: 48px;
+        padding: 10px 0;
+        font-size: 14px;
+    }
+    .itemdetail .detrow .grow {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+    }
+    .itemdetail .detrow .s {
+        flex: none;
+        width: 72px;
+    }
+    .itemdetail .detrow svg.i {
+        width: 17px;
+        height: 17px;
+    }
+    .itemdetail .detbtns {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+    .itemdetail .detbtns .btn {
+        width: auto;
+        height: 38px;
+        padding: 0 16px;
+        border-radius: 10px;
+        font-size: 14px;
+    }
+    .itemdetail .detbtns svg.i {
+        width: 16px;
+        height: 16px;
+    }
+}
 @keyframes up {
     from {
         transform: translateY(100%);
@@ -1412,7 +1561,7 @@ input.field {
     color: var(--on-accent);
     border-radius: 18px;
     padding: 10px 16px;
-    max-width: 80%;
+    max-width: min(72%, 480px);
     overflow-wrap: anywhere;
     width: fit-content;
     margin: 18px 0 0 auto;
@@ -1546,7 +1695,7 @@ input.field {
     overflow-y: auto;
     padding: 0 0 20px;
 }
-/* new chat, new channel and Customize, always in reach under the list */
+/* new chat and new channel, always in reach under the list */
 .chatfoot {
     flex: none;
     margin: -12px -16px 0;
@@ -1883,14 +2032,50 @@ input.field {
         height: 110px !important;
     }
 }
-/* Tandem's words use the whole width, like the input and tab bar; boxes he makes do too */
-.msg-a .atext,
+/* Tandem's words wrap short of the edge so lines stay easy to read; boxes he makes use the whole width */
+.msg-a .atext {
+    max-width: min(88%, 600px);
+}
 .msg-a .arow {
     max-width: 100%;
 }
 .atext {
     white-space: pre-wrap;
     line-height: 1.5;
+}
+/* where an answer from the web came from */
+.sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+.source {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 200px;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink2);
+    font-size: 13px;
+    text-decoration: none;
+}
+.source:hover {
+    color: var(--ink);
+    background: var(--soft);
+}
+.source span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.source svg.i {
+    flex: none;
+    width: 14px;
+    height: 14px;
 }
 /* something Tandem wrote for the student to use */
 .outcard {
@@ -1962,10 +2147,53 @@ input.field {
     color: var(--ink2);
 }
 .recrow dd {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
     margin: 1px 0 0;
     line-height: 1.45;
+}
+.recrow dd > span {
+    flex: 1;
+    min-width: 0;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
     user-select: text;
+}
+/* copy one value: quiet, and it doesn't make the row taller */
+.reccopy {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin: -8px -8px -8px 0;
+    border-radius: 10px;
+    color: var(--ink3);
+}
+.reccopy:hover {
+    color: var(--ink);
+    background: var(--soft);
+}
+.reccopy svg.i {
+    width: 16px;
+    height: 16px;
+}
+.rechead .reccopy {
+    margin: -6px -8px 0 -4px;
+}
+/* With a mouse, a line's copy icon shows when you point at that line (or reach it with the keyboard).
+   Touch screens can't hover, so there it always shows. */
+@media (hover: hover) {
+    .reccopy {
+        opacity: 0;
+        transition: opacity 0.15s;
+    }
+    .recrow:hover .reccopy,
+    .rechead:hover .reccopy,
+    .reccopy:focus-visible {
+        opacity: 1;
+    }
 }
 .reccard details.tx summary {
     display: flex;
@@ -2155,6 +2383,24 @@ input.field {
 .didcard .link {
     flex: none;
     min-height: 44px;
+}
+/* critical changes wait here for a yes */
+.askcard .askhead {
+    padding: 12px 0 2px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink2);
+}
+.askcard .askbtns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0 12px;
+}
+.askcard .askbtns .btn,
+.askcard .askbtns .textbtn {
+    width: auto;
+    padding: 0 18px;
 }
 .undone .t {
     color: var(--ink3);
@@ -3073,6 +3319,16 @@ body:not(.wide) .screen.ask > .channelpill {
     right: var(--edge);
 }
 
+/* With the phone's keyboard up (fitKeyboard in app.js): the chat's input sits right on top of the keyboard, and
+   the tab bar stays at the bottom, behind it */
+body.kbup .screen.ask > .askdock {
+    bottom: var(--kb);
+    padding-bottom: 10px;
+}
+body.kbup .screen.ask > .scroll {
+    padding-bottom: calc(110px + var(--kb) + var(--files, 0px) + var(--quote, 0px) + var(--pop, 0px));
+}
+
 /* ---------- Wide screens (paintSide in app.js sets body.wide from 1024px, once logged in) ---------- */
 /* Everything is drawn a little smaller on a computer than on a phone. Full heights divide by --zoom, since
    100vh inside a zoomed page is zoomed too. */
@@ -3222,6 +3478,12 @@ body.wide .scroll,
 body.wide .askdock {
     padding-left: max(var(--m), calc((100% - 760px) / 2));
     padding-right: max(var(--m), calc((100% - 760px) / 2));
+}
+/* the chat: messages and the input together, as wide as Chat width in Settings says (--cw, 1 is 760px) */
+body.wide .screen.ask > .scroll,
+body.wide .screen.ask .askdock {
+    padding-left: max(var(--m), calc((100% - 760px * var(--cw, 1)) / 2));
+    padding-right: max(var(--m), calc((100% - 760px * var(--cw, 1)) / 2));
 }
 body.wide .screen:has(> .tabbar) > .scroll {
     padding-bottom: 48px;
