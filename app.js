@@ -1438,7 +1438,7 @@ screens.achievements = () => {
         days = Object.values(db.wins).map(w => (w ? iso(new Date(w)) : '')),
         monday = iso(mondayOf(today())),
         stat = (v, label) => `<div><b>${v}</b><span class="small muted">${label}</span></div>`;
-    return `<div class="screen"><div class="scroll">
+    return `<div class="screen narrow"><div class="scroll">
     <div class="topbar">${backBtn()}</div>
     <h1>Achievements</h1>
     <div class="nextbadge">${next ? badgeTile(next, false) : mascot(64, 'celebrate')}<div class="grow">${
@@ -3176,7 +3176,7 @@ function skillsToSend() {
         })),
     };
 }
-screens.skills = () => `<div class="screen"><div class="scroll">
+screens.skills = () => `<div class="screen narrow"><div class="scroll">
     <div class="topbar">${backTitle('Settings')}</div><h1>Skills</h1><p class="sub">Connect other apps so Tandem can look things up and help there</p>
     ${S()
         .skills.map(
@@ -3270,26 +3270,29 @@ screens.profile = () => {
     const s = S();
     const tog = field =>
         `<button class="toggle ${s[field] ? 'on' : ''}" onclick="setS('${field}',${!s[field]})" aria-label="Toggle"></button>`;
-    return `<div class="screen"><div class="scroll">
+    return `<div class="screen narrow"><div class="scroll">
     <div class="topbar page"></div><h1>Settings</h1>
     <div class="row" style="gap:16px;margin:6px 0 4px"><div class="avatar big">${esc((s.name || 'U')[0])}</div><div><h2>${esc(s.name)}</h2><div class="small muted">${openTodos().length} to do · ${agenda().filter(x => x.kind === 'event' && daysFrom(x.date) >= 0).length} coming up</div></div></div>
-    <div class="label">Progress</div>
-    <button class="li tap" onclick="go('achievements')">${ic('spark')}<span class="grow">Achievements</span><span class="small muted">${BADGES.filter(b => b.n <= winCount()).length} of ${BADGES.length} badges</span>${ic('chev', 'i chev')}</button>
-    <div class="label">Skills</div>
-    <button class="li tap" onclick="go('skills')">${ic('plug')}<span class="grow">Connected apps</span><span class="small muted">${s.skills.filter(k => k.on).length || 'None'}</span>${ic('chev', 'i chev')}</button>
-    <div class="label">Reminders</div>
-    <button class="li tap" id="quietBtn" aria-haspopup="dialog" onclick="editQuiet()">${ic('belloff')}<span class="grow">Quiet hours</span><span class="small muted quietnow">${esc(quietText())}</span>${ic('chev', 'i chev')}</button>
-    <div class="label">Appearance</div>
-    ${isWide() ? '' : `<button class="li tap" onclick="go('customize')">${ic('tandem')}<span class="grow">Customize Tandem</span><span class="small muted">Shape, color, voice</span>${ic('chev', 'i chev')}</button>`}
-    <div class="set"><span class="row">${ic('moon')}Dark mode</span><button class="toggle ${isDark() ? 'on' : ''}" role="switch" aria-checked="${isDark()}" aria-label="Dark mode" onclick="toggleDark()"></button></div>
-    ${isWide() ? `<label class="set slide"><span class="row between"><span id="chatWidthHead">Chat width</span><span class="small muted" id="chatWidthLabel">${chatWidthText(inChatWidth(s.chatWidth))}</span></span>${slider(CHAT_WIDTH.min, CHAT_WIDTH.max, CHAT_WIDTH.step, inChatWidth(s.chatWidth), `aria-labelledby="chatWidthHead" aria-valuetext="${chatWidthText(inChatWidth(s.chatWidth))}" oninput="setChatWidth(this)"`)}<span class="row between tiny"><span>Narrower</span><span>Wider</span></span></label>` : ''}
-    <div class="label">Privacy</div>
-    <div class="set"><span class="row">${ic('lock')}<span><div>Save to my account</div><div class="tiny" id="syncText">${syncText()}</div></span></span><button class="toggle ${s.sync ? 'on' : ''}" role="switch" aria-checked="${s.sync}" aria-label="Save to my account" onclick="toggleSync()"></button></div>
-    <button class="li tap" onclick="deleteHistory()" aria-haspopup="dialog">${ic('close')}<span class="grow">Delete history</span><span class="small muted">Chats, settings…</span>${ic('chev', 'i chev')}</button>
-    <p class="tiny">What you say and ask goes to the AI to answer you.</p>
+    <div class="label">Tandem</div>
+    <div class="setgroup">
+      ${isWide() ? '' : `<button class="li tap" onclick="go('customize')">${ic('tandem')}<span class="grow">Customize Tandem</span><span class="small muted">Shape, color, voice</span>${ic('chev', 'i chev')}</button>`}
+      <button class="li tap" onclick="go('skills')">${ic('plug')}<span class="grow">Connected apps</span><span class="small muted">${s.skills.filter(k => k.on).length || 'None'}</span>${ic('chev', 'i chev')}</button>
+      <button class="li tap" id="quietBtn" aria-haspopup="dialog" onclick="editQuiet()">${ic('belloff')}<span class="grow">Quiet hours</span><span class="small muted quietnow">${esc(quietText())}</span>${ic('chev', 'i chev')}</button>
+      <button class="li tap" onclick="go('achievements')">${ic('spark')}<span class="grow">Achievements</span><span class="small muted">${BADGES.filter(b => b.n <= winCount()).length} of ${BADGES.length}</span>${ic('chev', 'i chev')}</button>
+    </div>
+    <div class="label">Display</div>
+    <div class="setgroup">
+      <div class="set"><span class="row">${ic('moon')}Dark mode</span><button class="toggle ${isDark() ? 'on' : ''}" role="switch" aria-checked="${isDark()}" aria-label="Dark mode" onclick="toggleDark()"></button></div>
+      ${isWide() ? `<label class="set slide"><span class="row between"><span id="chatWidthHead">Chat width</span><span class="small muted" id="chatWidthLabel">${chatWidthText(inChatWidth(s.chatWidth))}</span></span>${slider(CHAT_WIDTH.min, CHAT_WIDTH.max, CHAT_WIDTH.step, inChatWidth(s.chatWidth), `aria-labelledby="chatWidthHead" aria-valuetext="${chatWidthText(inChatWidth(s.chatWidth))}" oninput="setChatWidth(this)"`)}<span class="row between tiny"><span>Narrower</span><span>Wider</span></span></label>` : ''}
+    </div>
     <div class="label">Account</div>
-    <div class="set"><span class="row">${ic('user')}<span>${esc(ME.email || 'Logged in')}</span></span><button class="btn soft sm" onclick="logOut(this)">Log out</button></div>
-    <button class="li tap devrow" onclick="go('developer')">${ic('code')}<span class="grow">Developer settings</span>${ic('chev', 'i chev')}</button>
+    <div class="setgroup">
+      <div class="set"><span class="row">${ic('user')}<span class="grow acctmail">${esc(ME.email || 'Logged in')}</span></span><button class="btn soft sm" onclick="logOut(this)">Log out</button></div>
+      <div class="set"><span class="row">${ic('lock')}<span><div>Save to my account</div><div class="tiny" id="syncText">${syncText()}</div></span></span><button class="toggle ${s.sync ? 'on' : ''}" role="switch" aria-checked="${s.sync}" aria-label="Save to my account" onclick="toggleSync()"></button></div>
+      <button class="li tap" onclick="deleteHistory()" aria-haspopup="dialog">${ic('close')}<span class="grow">Delete history</span><span class="small muted">Chats, settings…</span>${ic('chev', 'i chev')}</button>
+      <button class="li tap" onclick="go('developer')">${ic('code')}<span class="grow">Developer settings</span>${ic('chev', 'i chev')}</button>
+    </div>
+    <p class="tiny setnote">What you say and ask goes to the AI to answer you.</p>
     <p class="tiny" style="text-align:center;margin-top:24px">Tandem v${VERSION}</p>
   </div>${tabbar('profile')}</div>`;
 };
@@ -3442,7 +3445,7 @@ function editQuiet() {
 // How Tandem looks and sounds, opened from the chat menu
 screens.customize = () => {
     const s = S();
-    return `<div class="screen"><div class="scroll">
+    return `<div class="screen narrow"><div class="scroll">
     <div class="topbar">${backTitle(isWide() ? 'Chat' : 'Settings')}</div><h1>Customize</h1><p class="sub">Make Tandem look and sound the way you like</p>
     <div class="label">Shape and color</div>
     <div class="set colormode">${shapeRow()}<div class="swatches" role="group" aria-label="App color">${Object.entries(MASCOT_COLORS)
@@ -3461,7 +3464,7 @@ screens.customize = () => {
 screens.developer = () => {
     const s = S(),
         ready = AI();
-    return `<div class="screen"><div class="scroll">
+    return `<div class="screen narrow"><div class="scroll">
     <div class="topbar">${backTitle('Settings')}</div><h1>Developer settings</h1>
     <div class="label">Recording</div>
     <div class="set"><span class="row">${ic('mic')}Mode</span><div class="seg"><button class="${s.demoMode ? '' : 'on'}" onclick="setMode(false)">Live · my voice</button><button class="${s.demoMode ? 'on' : ''}" onclick="setMode(true)">Demo</button></div></div>

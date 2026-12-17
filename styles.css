@@ -2928,8 +2928,34 @@ input.field {
     color: var(--ink);
     font-weight: 600;
 }
-.devrow {
-    margin-top: 28px;
+/* Settings: a few groups, each one card */
+.setgroup {
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+}
+.setgroup > .li,
+.setgroup > .set {
+    min-height: 56px;
+    padding: 12px 0;
+}
+.setgroup > :last-child {
+    border-bottom: 0;
+}
+.setgroup > .set.slide {
+    padding: 14px 0 12px;
+}
+.setgroup + .tiny,
+.setnote {
+    margin-top: 10px;
+    padding: 0 4px;
+}
+.acctmail {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .seg {
     display: flex;
@@ -3512,6 +3538,11 @@ body.wide .scroll,
 body.wide .askdock {
     padding-left: max(var(--m), calc((100% - 760px) / 2));
     padding-right: max(var(--m), calc((100% - 760px) / 2));
+}
+/* Settings, Customize and the pages under Settings: a list of options reads better narrow */
+body.wide .screen.narrow > .scroll {
+    padding-left: max(var(--m), calc((100% - 560px) / 2));
+    padding-right: max(var(--m), calc((100% - 560px) / 2));
 }
 /* the chat: messages and the input together, as wide as Chat width in Settings says (--cw, 1 is 760px) */
 body.wide .screen.ask > .scroll,
