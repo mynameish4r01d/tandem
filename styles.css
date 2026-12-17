@@ -978,6 +978,40 @@ input.field {
     font-weight: 600;
     font-size: 22px;
 }
+/* Delete history (Settings) */
+.dhpicks {
+    margin: 12px 0 8px;
+}
+.dhpick.empty {
+    opacity: 0.55;
+}
+.dhpick .tiny {
+    margin-top: 2px;
+}
+.dhlist {
+    margin: 14px 0 8px;
+    padding: 4px 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+}
+.dhgroup {
+    padding: 10px 0;
+}
+.dhgroup + .dhgroup {
+    border-top: 1px solid var(--line);
+}
+.dhgroup ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    color: var(--ink2);
+    font-size: 14px;
+    line-height: 1.5;
+}
+.btn.danger {
+    margin-top: 12px;
+    background: var(--warn);
+    color: var(--bg);
+}
 /* an event or to-do, laid out to read (showItem) */
 .itemdetail,
 .hascancel {

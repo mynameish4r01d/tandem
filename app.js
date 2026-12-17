@@ -3285,6 +3285,7 @@ screens.profile = () => {
     ${isWide() ? `<label class="set slide"><span class="row between"><span id="chatWidthHead">Chat width</span><span class="small muted" id="chatWidthLabel">${chatWidthText(inChatWidth(s.chatWidth))}</span></span>${slider(CHAT_WIDTH.min, CHAT_WIDTH.max, CHAT_WIDTH.step, inChatWidth(s.chatWidth), `aria-labelledby="chatWidthHead" aria-valuetext="${chatWidthText(inChatWidth(s.chatWidth))}" oninput="setChatWidth(this)"`)}<span class="row between tiny"><span>Narrower</span><span>Wider</span></span></label>` : ''}
     <div class="label">Privacy</div>
     <div class="set"><span class="row">${ic('lock')}<span><div>Save to my account</div><div class="tiny" id="syncText">${syncText()}</div></span></span><button class="toggle ${s.sync ? 'on' : ''}" role="switch" aria-checked="${s.sync}" aria-label="Save to my account" onclick="toggleSync()"></button></div>
+    <button class="li tap" onclick="deleteHistory()" aria-haspopup="dialog">${ic('close')}<span class="grow">Delete history</span><span class="small muted">Chats, settings…</span>${ic('chev', 'i chev')}</button>
     <p class="tiny">What you say and ask goes to the AI to answer you.</p>
     <div class="label">Account</div>
     <div class="set"><span class="row">${ic('user')}<span>${esc(ME.email || 'Logged in')}</span></span><button class="btn soft sm" onclick="logOut(this)">Log out</button></div>
@@ -3570,6 +3571,123 @@ function toggleSim() {
         }
     }
     location.reload(); // start again with the other set of data
+}
+/* ---------- Delete history (Settings) ----------
+   Deletes Tandem's own copy of what they pick, here and, through syncing, in their account and so on their other
+   devices. Only this account's Tandem data: it never calls a connected app, so nothing changes in those apps, and
+   the connectors and their keys stay as they are. Two steps: pick, then a list of exactly what goes, then Delete. */
+const HISTORY = {
+    chats: {
+        name: 'Chats',
+        count: () => {
+            const msgs = db.chats.reduce((n, c) => n + c.msgs.length, 0),
+                files = db.chats.reduce((n, c) => n + c.msgs.reduce((k, m) => k + (m.files?.length || 0), 0), 0);
+            return db.chats.length ? [`${plural(db.chats.length, 'chat')} and their ${plural(msgs, 'message')}`, ...(files ? [`${plural(files, 'file')} added to chats`] : []), 'Cards, sources and drafts saved in those chats'] : [];
+        },
+    },
+    channels: {
+        name: 'Channels',
+        count: () => {
+            const mem = db.channels.reduce((n, f) => n + f.memory.length, 0);
+            return db.channels.length ? [`${plural(db.channels.length, 'channel')}${mem ? `, and ${plural(mem, 'thing')} Tandem remembers in them` : ''}`] : [];
+        },
+    },
+    settings: {
+        name: 'Settings',
+        count: () => {
+            const changed = SYNC_SETTINGS.filter(k => k !== 'reminderStyle' && S()[k] !== usualSettings()[k]);
+            return changed.length ? [`Back to the default: ${changed.map(settingName).join(', ')}`] : [];
+        },
+    },
+    plans: {
+        name: 'Calendar and to-dos',
+        count: () => [db.events.length && plural(db.events.length, 'calendar event'), db.todos.length && plural(db.todos.length, 'to-do')].filter(Boolean),
+    },
+};
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const usualSettings = () => ({ ...defaultSettings, name: ME.name || 'there' }); // what syncItems() counts as unchanged
+const settingName = k => AI_SETTINGS[k]?.label || { voiceId: 'Voice' }[k] || k;
+function deleteHistory() {
+    const ov = document.createElement('div');
+    ov.className = 'overlay';
+    closeSheetOn(ov);
+    const pick = { chats: true, channels: true, settings: true, plans: false },
+        where = canSync()
+            ? `This deletes them here and in your account, so they’re gone from your other devices too${ME.email ? ` (signed in as ${esc(ME.email)})` : ''}.`
+            : 'Saving to your account is off on this device, so this only deletes them here.',
+        untouched = '<p class="tiny">Only Tandem’s own copy is deleted. Your connected apps, their access keys and anything in those apps stay as they are.</p>';
+    // Step 1: what to delete
+    const choose = () => {
+        ov.innerHTML = `<div class="sheet itemform hascancel" role="dialog" aria-modal="true" aria-labelledby="dhHead"><div class="grab"></div>
+    <button class="sheetcancel" type="button">Cancel</button>
+    <h2 class="sheet-h" id="dhHead">Delete history</h2>
+    <p class="small muted">Choose what to delete. You’ll see everything on the next step before anything is deleted.</p>
+    <div class="dhpicks">${Object.entries(HISTORY)
+        .map(([k, h]) => {
+            const what = h.count();
+            return `<label class="set dhpick${what.length ? '' : ' empty'}"><span><div>${h.name}</div><div class="tiny">${what.length ? esc(what.join(' · ')) : 'Nothing to delete'}</div></span><input type="checkbox" name="${k}" ${pick[k] && what.length ? 'checked' : ''} ${what.length ? '' : 'disabled'}></label>`;
+        })
+        .join('')}</div>
+    ${untouched}
+    <div class="err" role="alert" hidden>Choose at least one.</div>
+    <button class="btn" data-next>Continue</button></div>`;
+        ov.querySelector('.sheetcancel').onclick = () => ov.remove();
+        ov.querySelector('[data-next]').onclick = () => {
+            ov.querySelectorAll('.dhpick input').forEach(i => (pick[i.name] = i.checked));
+            if (!Object.keys(HISTORY).some(k => pick[k] && HISTORY[k].count().length)) return (ov.querySelector('.err').hidden = false);
+            confirmStep();
+        };
+    };
+    // Step 2: exactly what goes, then Delete
+    const confirmStep = () => {
+        const list = Object.entries(HISTORY).filter(([k, h]) => pick[k] && h.count().length);
+        ov.innerHTML = `<div class="sheet itemform hascancel" role="alertdialog" aria-modal="true" aria-labelledby="dhHead" aria-describedby="dhList"><div class="grab"></div>
+    <button class="sheetcancel" type="button">Cancel</button>
+    <h2 class="sheet-h" id="dhHead">Delete these?</h2>
+    <p class="small">${where} This can’t be undone.</p>
+    <div class="dhlist" id="dhList">${list.map(([, h]) => `<div class="dhgroup"><b>${h.name}</b><ul>${h.count().map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>
+    ${pick.channels && !pick.chats && db.chats.some(c => c.channel) ? '<p class="tiny">Chats in those channels move to your general chats.</p>' : ''}
+    ${untouched}
+    <button class="btn danger" data-del>Delete</button>
+    <button type="button" class="textbtn" data-back>Back</button></div>`;
+        ov.querySelector('.sheetcancel').onclick = () => ov.remove();
+        ov.querySelector('[data-back]').onclick = choose;
+        ov.querySelector('[data-del]').onclick = () => {
+            ov.remove();
+            wipeHistory(pick);
+        };
+        ov.querySelector('[data-back]').focus();
+    };
+    choose();
+    app.appendChild(ov);
+}
+// Deletes what was picked. Lists are changed in place where screens hold on to them; save() then sends the deletes.
+function wipeHistory(pick) {
+    if (pick.chats) {
+        [...db.chats].forEach(dropChat);
+        for (const c in chats) if (c !== 'all') delete chats[c];
+        for (const k in attached) delete attached[k];
+        for (const k in replying) delete replying[k];
+        chats.all = [];
+    }
+    if (pick.channels) {
+        db.channels.forEach(f => db.chats.forEach(c => c.channel === f.id && (c.channel = '')));
+        db.channels.splice(0);
+        newIn = '';
+        panelAt = '';
+    }
+    if (pick.settings) {
+        const usual = usualSettings();
+        SYNC_SETTINGS.forEach(k => (db.settings[k] = usual[k])); // connected apps, syncing and Demo mode aren't among these
+        paintMascot();
+    }
+    if (pick.plans) {
+        db.events.splice(0);
+        db.todos.splice(0);
+    }
+    save();
+    if (pick.chats) tidyFiles(); // files no chat uses any more, in this browser
+    pick.chats ? tabGo(START) : rerender();
 }
 function resetApp(withDemo) {
     if (
