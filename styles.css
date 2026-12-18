@@ -365,6 +365,7 @@ svg.i {
     align-items: center;
     justify-content: center;
     gap: 8px;
+    white-space: nowrap;
 }
 .btn.soft{
     background: var(--soft);
@@ -381,6 +382,7 @@ svg.i {
     border-radius: 10px;
     width: auto;
     padding: 0 16px;
+    flex: none;
 }
 .btn:active {
     opacity: 0.85;
@@ -1028,6 +1030,7 @@ input.field {
     color: var(--ink2);
     font-size: 14px;
     font-weight: 600;
+    white-space: nowrap;
 }
 .sheetcancel:hover {
     color: var(--ink);
@@ -2077,6 +2080,92 @@ input.field {
     white-space: pre-wrap;
     line-height: 1.5;
 }
+/* a quiet map inside a record card (recMap): a short map and one button */
+.recmap {
+    margin: 2px 0 10px;
+}
+.recmap iframe {
+    display: block;
+    width: 100%;
+    height: 140px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--soft);
+}
+/* (.reccard in front, to win over the card's underlined links) */
+.reccard .recnav,
+.reccard .recnav:hover,
+.reccard .recnav:visited {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    margin-top: 8px;
+    border-radius: 10px;
+    background: var(--ink); /* black, or white in dark mode */
+    color: var(--bg);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.reccard .recnav:hover {
+    opacity: 0.85;
+}
+/* a place on a Google map (mapCard) */
+.mapcard {
+    max-width: 420px;
+    margin: 12px 0 4px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+}
+.mapcard iframe {
+    display: block;
+    width: 100%;
+    height: 200px;
+    border: 0;
+    background: var(--soft);
+}
+.mapinfo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px 4px;
+}
+.mapinfo > svg.i {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--ink2);
+}
+.mapinfo b,
+.mapinfo .s {
+    display: block;
+    overflow-wrap: anywhere;
+}
+.mapinfo .s {
+    font-size: 14px;
+    color: var(--ink2);
+}
+.mapinfo .reccopy {
+    margin: 0 -6px 0 0;
+}
+/* side by side when they fit, stacked when they don't, never a label broken in two */
+.mapbtns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px 14px;
+}
+.mapbtns .btn {
+    flex: 1 1 auto;
+    width: auto;
+    padding: 0 14px;
+    height: 42px;
+    font-size: 14px;
+    text-decoration: none;
+}
 /* where an answer from the web came from */
 .sources {
     display: flex;
@@ -2225,6 +2314,7 @@ input.field {
     }
     .recrow:hover .reccopy,
     .rechead:hover .reccopy,
+    .mapinfo:hover .reccopy,
     .reccopy:focus-visible {
         opacity: 1;
     }
@@ -2639,6 +2729,10 @@ input.field {
     gap: 12px;
     padding: 14px 0;
     border-bottom: 1px solid var(--line);
+}
+/* the label side shrinks (long emails end in …), so buttons beside it stay one line */
+.set > .row {
+    min-width: 0;
 }
 .set > .row svg.i {
     width: 20px;

@@ -6,6 +6,14 @@
             name="viewport"
             content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, interactive-widget=resizes-visual"
         />
+        <script>
+            // Phones: draw everything at 90%, like computers do (zoom on body.wide in styles.css). Zooming the page
+            // out through the viewport makes the page 1/0.9 wider and shows it all, so nothing is cut off. Only on
+            // phone-sized screens, so tablets and computers aren't made smaller twice.
+            if (Math.min(screen.width, screen.height) < 600)
+                document.querySelector('meta[name="viewport"]').content =
+                    'width=device-width, initial-scale=0.9, viewport-fit=cover, maximum-scale=0.9, interactive-widget=resizes-visual';
+        </script>
         <meta name="theme-color" content="#FAF8F5" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
